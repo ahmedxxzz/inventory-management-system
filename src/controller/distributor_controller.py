@@ -115,7 +115,7 @@ class DistributorController:
 
     def get_selected_distributor(self, row_values):
         if row_values:
-            # The order in the view tree is ('logo_path', 'distributor_name')
+            # The order in the view tree is ('distributor_name', 'logo_path')
             dist_name, logo_path  = row_values[0], row_values[1]
             self.view.distributor_name_var.set(dist_name)
             self.view.logo_path_var.set(logo_path) # Display the relative path from DB

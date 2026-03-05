@@ -1,4 +1,7 @@
 import sqlite3
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class NotificationModel:
     def __init__(self, db_conn):
@@ -24,7 +27,7 @@ class NotificationModel:
                 LEFT JOIN Customer_Distributor_Accounts cda ON n.type = 'late_payment' AND n.reference_id = cda.account_id
                 LEFT JOIN Product p ON n.type = 'low_stock' AND n.reference_id = p.product_id
                 LEFT JOIN Distributor d ON d.distributor_id = COALESCE(cda.distributor_id, p.distributor_id)
-                WHERE d.name = ? OR n.type = 'stale_factory' -- stale_factory is general and should appear for all
+                WHERE d.name = ?
             """
             params.append(distributor_name)
         
@@ -34,7 +37,7 @@ class NotificationModel:
             self.cursor.execute(base_query, params)
             return self.cursor.fetchall()
         except sqlite3.Error as e:
-            print(f"Database error in get_notifications_by_distributor: {e}")
+            logger.error("Database error in get_notifications_by_distributor: %s", e, exc_info=True)
             return []
 
     def mark_all_as_seen(self):
@@ -44,5 +47,5 @@ class NotificationModel:
             self.conn.commit()
             return self.cursor.rowcount > 0
         except sqlite3.Error as e:
-            print(f"Database error in mark_all_as_seen: {e}")
+            logger.error("Database error in mark_all_as_seen: %s", e, exc_info=True)
             return False

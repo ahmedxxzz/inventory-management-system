@@ -1,3 +1,7 @@
+from logger import get_logger
+
+logger = get_logger(__name__)
+
 class FactoryAccountDetailsModel:
     def __init__(self, db_conn, factory_id):
         self.db_conn = db_conn
@@ -41,5 +45,6 @@ class FactoryAccountDetailsModel:
             self.db_conn.commit()
             return True, None
         except Exception as e:
+            logger.error("Failed to update factory name: %s", e, exc_info=True)
             return False, str(e)
 

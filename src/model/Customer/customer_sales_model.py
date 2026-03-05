@@ -1,4 +1,7 @@
 import sqlite3
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class CustomerSalesModel:
     def __init__(self, db_conn):
@@ -32,7 +35,7 @@ class CustomerSalesModel:
             return "OK", product_data
 
         except sqlite3.Error as e:
-            print(f"Database error in get_product_details_by_name: {e}")
+            logger.error("Database error in get_product_details_by_name: %s", e, exc_info=True)
             return "DB_ERROR", None
 
     def get_distributor_id_by_name(self, distributor_name):
@@ -41,7 +44,7 @@ class CustomerSalesModel:
             result = self.cursor.fetchone()
             return result[0] if result else None
         except sqlite3.Error as e:
-            print(f"Database error in get_distributor_id_by_name: {e}")
+            logger.error("Database error in get_distributor_id_by_name: %s", e, exc_info=True)
             return None
 
     def get_customers_by_distributor(self, distributor_id):
@@ -55,7 +58,7 @@ class CustomerSalesModel:
             """, (distributor_id,))
             return self.cursor.fetchall()
         except sqlite3.Error as e:
-            print(f"Database error in get_customers_by_distributor: {e}")
+            logger.error("Database error in get_customers_by_distributor: %s", e, exc_info=True)
             return []
 
     def add_sales_transaction(self, data):
@@ -66,7 +69,9 @@ class CustomerSalesModel:
                 WHERE customer_id = ? AND distributor_id = ?
             """, (data['customer_id'], data['distributor_id']))
             balance_before, quantity_before = self.cursor.fetchone()
-            balance_after = balance_before + data['total_amount'] if data['is_paid'] == 0 else balance_before
+            balance_after = round(balance_before + data['total_amount'], 2) if data['is_paid'] == 0 else balance_before
+            # TODO: When is_paid == 1 (cash), no wallet is credited. Add wallet_id to schema
+            # and credit the selected wallet to maintain accurate accounting.
             self.cursor.execute("""
                 INSERT INTO Customer_Sales_Bills (date, total_amount, is_paid, balance_before, balance_after, customer_id, distributor_id)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -74,6 +79,12 @@ class CustomerSalesModel:
             sales_bill_id = self.cursor.lastrowid
             total_sold_quantity = 0
             for item in data['items_list']:
+                # Check available stock before subtracting
+                self.cursor.execute("SELECT available_quantity, name FROM Product WHERE product_id = ?", (item['product_id'],))
+                current_stock, p_name = self.cursor.fetchone()
+                if current_stock < item['quantity']:
+                    raise sqlite3.Error(f"الكمية المتاحة للصنف '{p_name}' ({current_stock}) أقل من الكمية المطلوبة ({item['quantity']}).")
+                
                 total_sold_quantity += item['quantity']
                 self.cursor.execute("""
                     INSERT INTO Customer_Sales_Bill_Items (quantity, price_per_item, discount_per_item, product_id, sales_bill_id)
@@ -91,7 +102,7 @@ class CustomerSalesModel:
             return True, {'sales_bill_id': sales_bill_id, 'balance_before': balance_before, 'balance_after': balance_after}
         except sqlite3.Error as e:
             self.conn.rollback()
-            print(f"Transaction failed in add_sales_transaction: {e}")
+            logger.error("Transaction failed in add_sales_transaction: %s", e, exc_info=True)
             return False, f"حدث خطأ أثناء حفظ الفاتورة: {e}"
 
     def get_distributor_logo_by_name(self, distributor_name):
@@ -100,5 +111,5 @@ class CustomerSalesModel:
             result = self.cursor.fetchone()
             return result[0] if result and result[0] else None
         except Exception as e:
-            print(f"Error fetching logo path: {e}")
+            logger.error("Error fetching logo path: %s", e, exc_info=True)
             return None

@@ -1,6 +1,9 @@
 from datetime import date, datetime
 from view.Customer.customer_return_view import CustomerReturnView, END
 from model.Customer.customer_return_model import CustomerReturnModel
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class CustomerReturnController:
     def __init__(self, root, db_conn, distributor_name):
@@ -137,7 +140,7 @@ class CustomerReturnController:
         
         except (IndexError, ValueError) as e:
             # This catches errors if the row is empty, if the index isn't a number, or if the index is out of bounds.
-            print(f"Error during item removal: {e}")
+            logger.error(f"Error during item removal: {e}", exc_info=True)
             self.view.show_error("خطأ", "حدث خطأ غير متوقع أثناء محاولة حذف الصنف.")
     # <<< --- FIXED and IMPROVED item removal function --- END --->
 

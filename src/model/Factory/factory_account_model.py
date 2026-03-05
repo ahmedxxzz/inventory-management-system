@@ -1,3 +1,7 @@
+from logger import get_logger
+
+logger = get_logger(__name__)
+
 class FactoryAccountModel:
     def __init__(self, db_conn):
         self.conn = db_conn
@@ -11,7 +15,8 @@ class FactoryAccountModel:
 
     def search_factories_accounts(self, name=None):
         if name:
-            return self.cursor.execute("SELECT name, current_balance, current_quantity FROM Factories WHERE name LIKE ?", ('%' + name + '%',)).fetchall()
+            sanitized = name.replace('%', '').replace('_', '')
+            return self.cursor.execute("SELECT name, current_balance, current_quantity FROM Factories WHERE name LIKE ?", ('%' + sanitized + '%',)).fetchall()
         return self.cursor.execute("SELECT name, current_balance, current_quantity FROM Factories").fetchall()
 
 
@@ -27,9 +32,11 @@ class FactoryAccountModel:
             return True, None
         
         except Exception as e:
+            logger.error("Failed to add factory account '%s': %s", factory_name, e, exc_info=True)
             try:
                 self.conn.rollback()
             except Exception as e:
+                logger.error("Rollback also failed: %s", e, exc_info=True)
                 return False, e
             return False, e
 

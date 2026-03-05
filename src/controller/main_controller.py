@@ -1,12 +1,9 @@
 from view.main_view import MainView
 from model.main_model import MainModel
-from controller.Factory.factory_controller import FactoryController
-from controller.Customer.customer_controller import CustomerController
-from controller.Inventory.inventory_controller import InventoryController
-from controller.distributor_controller import DistributorController
-from controller.wallet_controller import WalletController
-from controller.extra_costs_controller import ExtraCostController
 import threading
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class MainController:
     def __init__(self, root):
@@ -75,31 +72,37 @@ class MainController:
         
 
     def open_factory(self):
+        from controller.Factory.factory_controller import FactoryController
         factory = FactoryController(root = self.root, db_conn = self.model.conn)
         self.view.Frames.append(factory.view)
 
 
     def open_customer(self, distributor = None):
+        from controller.Customer.customer_controller import CustomerController
         customer = CustomerController(root = self.root, db_conn = self.model.conn, distributor = distributor)
         self.view.Frames.append(customer.view)
 
 
     def open_inventory(self):
+        from controller.Inventory.inventory_controller import InventoryController
         inventory = InventoryController(root = self.root, db_conn = self.model.conn)
         self.view.Frames.append(inventory.view)
 
 
     def open_distributors(self):
+        from controller.distributor_controller import DistributorController
         distributor = DistributorController(root = self.root, db_conn = self.model.conn)
         self.view.Frames.append(distributor.view)
 
 
     def open_wallet(self):
+        from controller.wallet_controller import WalletController
         wallet = WalletController(root = self.root, db_conn = self.model.conn)
         self.view.Frames.append(wallet.view)
 
 
     def open_extra_costs(self):
+        from controller.extra_costs_controller import ExtraCostController
         costs = ExtraCostController(root = self.root, db_conn = self.model.conn)
         self.view.Frames.append(costs.view)
 
@@ -133,7 +136,7 @@ class MainController:
         Generates new notifications, updates the count on the view,
         and schedules itself to run again.
         """
-        print("Checking for new notifications...")
+        logger.info("Checking for new notifications...")
         # 1. Generate new notifications in the database
         self.model.generate_all_notifications()
         

@@ -2,8 +2,6 @@ import os
 import sys
 import subprocess
 import time
-import traceback
-from tkinter import messagebox
 from datetime import datetime
 
 from reportlab.lib import colors
@@ -17,10 +15,14 @@ from reportlab.platypus import SimpleDocTemplate, Image, Spacer, Table, TableSty
 
 import arabic_reshaper
 from bidi.algorithm import get_display
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class CustomerPayReportController:
-    def __init__(self, pay_data):
+    def __init__(self, pay_data, notifier=None):
         self.pay_data = pay_data
+        self._notifier = notifier
         self.arabic_font_name = 'Arial'
         self.bold_arabic_font_name = "Arial-Bold"
         self.pagesize = letter
@@ -35,6 +37,10 @@ class CustomerPayReportController:
         except Exception:
             self.arabic_font_name = 'Helvetica'; self.bold_arabic_font_name = 'Helvetica-Bold'
             
+    def _show_error(self, title, message):
+        if self._notifier and 'error' in self._notifier:
+            self._notifier['error'](title, message)
+
     def _reshape(self, text):
         return get_display(arabic_reshaper.reshape(str(text)))
 
@@ -112,8 +118,8 @@ class CustomerPayReportController:
             doc.build(elements)
             self._open_pdf(file_path)
         except Exception as e:
-            messagebox.showerror("خطأ في إنشاء PDF", f"فشل إنشاء ملف PDF: {e}")
-            traceback.print_exc()
+            self._show_error("خطأ في إنشاء PDF", f"فشل إنشاء ملف PDF: {e}")
+            logger.error("Failed to create payment PDF: %s", e, exc_info=True)
 
     def _open_pdf(self, filename):
         time.sleep(0.5)
@@ -122,4 +128,4 @@ class CustomerPayReportController:
             elif sys.platform == "darwin": subprocess.run(['open', filename], check=True)
             else: subprocess.run(['xdg-open', filename], check=True)
         except Exception as e:
-            messagebox.showerror("خطأ في فتح الملف", f"لا يمكن فتح ملف PDF:\n{e}")
+            self._show_error("خطأ في فتح الملف", f"لا يمكن فتح ملف PDF:\n{e}")

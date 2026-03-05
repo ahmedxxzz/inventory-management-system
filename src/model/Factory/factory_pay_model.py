@@ -2,6 +2,9 @@
 
 import sqlite3
 from datetime import date
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class FactoryPayModel:
     def __init__(self, db_conn):
@@ -19,7 +22,7 @@ class FactoryPayModel:
             self.cursor.execute("SELECT factory_id, name, current_balance FROM Factories ORDER BY name")
             return self.cursor.fetchall()
         except sqlite3.Error as e:
-            print(f"Database error: {e}")
+            logger.error("Database error in get_all_factories: %s", e, exc_info=True)
             return []
 
     def get_all_wallets(self):
@@ -28,7 +31,7 @@ class FactoryPayModel:
             self.cursor.execute("SELECT wallet_id, name, current_balance FROM Wallets ORDER BY name")
             return self.cursor.fetchall()
         except sqlite3.Error as e:
-            print(f"Database error: {e}")
+            logger.error("Database error in get_all_wallets: %s", e, exc_info=True)
             return []
 
     def add_payment(self, factory_id, wallet_id, amount_paid, payment_date):
@@ -55,13 +58,13 @@ class FactoryPayModel:
                 return False, "رصيد الخزنة غير كافٍ لإتمام العملية."
 
             # Calculate and update balances
-            factory_balance_after = factory_balance_before - amount_paid
+            factory_balance_after = round(factory_balance_before - amount_paid, 2)
             self.cursor.execute(
                 "UPDATE Factories SET current_balance = ? WHERE factory_id = ?",
                 (factory_balance_after, factory_id)
             )
             self.cursor.execute(
-                "UPDATE Wallets SET current_balance = current_balance - ? WHERE wallet_id = ?",
+                "UPDATE Wallets SET current_balance = round(current_balance - ?, 2) WHERE wallet_id = ?",
                 (amount_paid, wallet_id)
             )
 
@@ -93,5 +96,5 @@ class FactoryPayModel:
 
         except sqlite3.Error as e:
             self.conn.rollback()
-            print(f"Transaction failed: {e}")
+            logger.error("Transaction failed in add_payment: %s", e, exc_info=True)
             return False, f"حدث خطأ أثناء حفظ البيانات: {e}"

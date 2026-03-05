@@ -1,5 +1,6 @@
 import customtkinter as ctk
-from datetime import date, datetime
+from tkinter import messagebox
+from datetime import date
 
 class FactoryPayView(ctk.CTkFrame):
     def __init__(self, root):
@@ -89,3 +90,15 @@ class FactoryPayView(ctk.CTkFrame):
         self.day_menu.set(str(today.day))
         self.month_menu.set(str(today.month))
         self.year_menu.set(str(today.year))
+
+    def show_error(self, title, message):
+        """Display an error messagebox."""
+        messagebox.showerror(title, message)
+
+    def show_info(self, title, message):
+        """Display an info messagebox."""
+        messagebox.showinfo(title, message)
+
+    def show_confirmation(self, title, message):
+        """Display a yes/no confirmation dialog. Returns True/False."""
+        return messagebox.askyesno(title, message)

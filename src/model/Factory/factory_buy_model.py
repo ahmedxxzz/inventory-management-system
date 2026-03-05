@@ -1,4 +1,7 @@
 import sqlite3
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class FactoryBuyModel:
     def __init__(self, db_conn):
@@ -34,7 +37,7 @@ class FactoryBuyModel:
                 details['last_price'] = price_result[0]
             return details
         except sqlite3.Error as e:
-            print(f"Database error while fetching product details: {e}")
+            logger.error("Database error while fetching product details: %s", e, exc_info=True)
             return None
 
     def get_all_factories(self):
@@ -44,7 +47,7 @@ class FactoryBuyModel:
             cursor.execute("SELECT name FROM Factories ORDER BY name")
             return [row[0] for row in cursor.fetchall()]
         except sqlite3.Error as e:
-            print(f"Database error: {e}")
+            logger.error("Database error in get_all_factories: %s", e, exc_info=True)
             return []
 
     def get_all_distributors(self):
@@ -54,14 +57,18 @@ class FactoryBuyModel:
             cursor.execute("SELECT name FROM Distributor ORDER BY name")
             return [row[0] for row in cursor.fetchall()]
         except sqlite3.Error as e:
-            print(f"Database error: {e}")
+            logger.error("Database error in get_all_distributors: %s", e, exc_info=True)
             return []
-            
-    def is_new_product(self, product_name):
+
+    def product_name_exists(self, product_name):
         # ... (الكود كما هو بدون تغيير)
         cursor = self.conn.cursor()
         cursor.execute("SELECT 1 FROM Product WHERE name = ?", (product_name,))
         return cursor.fetchone() is None
+
+    def is_new_product(self, product_name):
+        """Returns True if the product does not already exist in the DB."""
+        return self.product_name_exists(product_name)
 
     def save_purchase_bill(self, bill_data):
         """
@@ -81,7 +88,9 @@ class FactoryBuyModel:
             
             factory_balance_after = factory_balance_before
             if bill_data['is_paid'] == 0: # Only add to balance if the bill is on credit
-                factory_balance_after += bill_data['total_amount']
+                factory_balance_after = round(factory_balance_before + bill_data['total_amount'], 2)
+            # TODO: When is_paid == 1 (cash), no wallet is debited. Add wallet_id to schema
+            # and deduct from the selected wallet to maintain accurate accounting.
 
             # ... (باقي منطق الحفظ الداخلي يبقى كما هو)
             cursor.execute("""
@@ -116,8 +125,8 @@ class FactoryBuyModel:
                 new_price = item['price'] - item['discount']
                 
                 if (old_qty + new_qty) > 0:
-                    new_wac = ((old_qty * old_wac) + (new_qty * new_price)) / (old_qty + new_qty)
-                else: new_wac = new_price
+                    new_wac = round(((old_qty * old_wac) + (new_qty * new_price)) / (old_qty + new_qty), 2)
+                else: new_wac = round(new_price, 2)
 
                 cursor.execute("""
                     UPDATE Product SET available_quantity = available_quantity + ?, weighted_average_cost = ? WHERE product_id = ?

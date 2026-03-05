@@ -51,16 +51,16 @@ class DistributorView(ctk.CTkFrame):
         style = ttk.Style() 
         style.theme_use("default"); style.configure("Treeview",background="#2b2b2b",foreground="white",rowheight=25,fieldbackground="#2b2b2b",bordercolor="#343638",borderwidth=0); style.map('Treeview', background=[('selected', '#8B0000')], foreground=[('selected', 'white')]); style.configure("Treeview.Heading",background="#565b5e",foreground="white",relief="flat",font=('Arial', 12, 'bold')); style.map("Treeview.Heading",background=[('active', '#3484F0')])
 
-        self.tree_columns = ('logo_path', 'distributor_name')
-        self.tree_headers = ['مسار اللوجو', 'اسم الموزع']
+        self.tree_columns = ('distributor_name', 'logo_path')
+        self.tree_headers = ['اسم الموزع', 'مسار اللوجو']
         # <<< MODIFICATION: Set selectmode to 'browse' for single selection >>>
         self.tree = ttk.Treeview(bottom_frame, columns=self.tree_columns, show='headings', selectmode="browse")
         
         for i, col in enumerate(self.tree_columns):
             self.tree.heading(col, text=self.tree_headers[i], anchor='center')
         
-        self.tree.column('logo_path', anchor='w', width=400)
         self.tree.column('distributor_name', anchor='center')
+        self.tree.column('logo_path', anchor='w', width=400)
 
         v_scrollbar = ttk.Scrollbar(bottom_frame, orient="vertical", command=self.tree.yview)
         h_scrollbar = ttk.Scrollbar(bottom_frame, orient="horizontal", command=self.tree.xview)
@@ -79,7 +79,7 @@ class DistributorView(ctk.CTkFrame):
     def populate_treeview(self, data):
         for item in self.tree.get_children(): self.tree.delete(item)
         # Handle None values gracefully for display
-        cleaned_data = [(row[0] or '', row[1]) for row in data]
+        cleaned_data = [(row[0] or '', row[1] or '') for row in data]
         for row_data in cleaned_data:
             self.tree.insert("", "end", values=row_data)
         

@@ -2,8 +2,7 @@
 
 from view.Factory.factory_pay_view import FactoryPayView
 from model.Factory.factory_pay_model import FactoryPayModel
-from tkinter import messagebox
-from datetime import date, datetime
+from datetime import datetime
 
 class FactoryPayController:
     # ... (init, _load_initial_data, _bind_events, _on_wallet_select remain unchanged) ...
@@ -57,7 +56,7 @@ class FactoryPayController:
         year = self.view.year_menu.get()
         
         if not factory_name or not wallet_name or not amount_str:
-            messagebox.showerror("خطأ في الإدخال", "الرجاء ملء جميع الحقول.")
+            self.view.show_error("خطأ في الإدخال", "الرجاء ملء جميع الحقول.")
             return
 
         try:
@@ -66,7 +65,7 @@ class FactoryPayController:
             amount_paid = float(amount_str)
             if amount_paid <= 0: raise ValueError
         except ValueError:
-            messagebox.showerror("خطأ في الإدخال", "الرجاء التحقق من صحة التاريخ والمبلغ المدخل.")
+            self.view.show_error("خطأ في الإدخال", "الرجاء التحقق من صحة التاريخ والمبلغ المدخل.")
             return
 
         factory_info = self.factories_data[factory_name]
@@ -75,7 +74,7 @@ class FactoryPayController:
         wallet_id = wallet_info['id']
 
         if amount_paid > factory_info['balance']:
-             if not messagebox.askyesno("تأكيد", f"المبلغ المدفوع ({amount_paid}) أكبر من رصيد المصنع المستحق ({factory_info['balance']}).\nهل تريد المتابعة؟"):
+             if not self.view.show_confirmation("تأكيد", f"المبلغ المدفوع ({amount_paid}) أكبر من رصيد المصنع المستحق ({factory_info['balance']}).\nهل تريد المتابعة؟"):
                  return
         
         # Call Model to Save
@@ -83,9 +82,9 @@ class FactoryPayController:
         
         # Handle Result
         if success:
-            messagebox.showinfo("نجاح", "تم تسجيل الدفعة بنجاح.")
+            self.view.show_info("نجاح", "تم تسجيل الدفعة بنجاح.")
             
-            if messagebox.askyesno("طباعة", "هل تريد طباعة إيصال الدفع؟"):
+            if self.view.show_confirmation("طباعة", "هل تريد طباعة إيصال الدفع؟"):
                 # <<< --- START OF CHANGE --- >>>
                 # The 'result' dictionary now contains 'pay_id' from the model
                 payment_details_for_report = {
@@ -102,7 +101,7 @@ class FactoryPayController:
             
             self._load_initial_data()
         else:
-            messagebox.showerror("فشل الحفظ", result)
+            self.view.show_error("فشل الحفظ", result)
 
     def _generate_report(self, data):
         """Calls the report controller to generate a PDF."""

@@ -1,4 +1,4 @@
-from tkinter import messagebox, END
+from tkinter import END
 from datetime import date, datetime
 from view.Factory.factory_return_view import FactoryReturnView
 from model.Factory.factory_return_model import FactoryReturnModel
@@ -61,29 +61,29 @@ class FactoryReturnController:
             self.view.price_entry.insert(0, f"{price:.2f}")
             self.view.quantity_entry.focus()
         else:
-            messagebox.showerror("خطأ", f"الصنف '{product_name}' غير موجود أو لم يتم شراؤه من هذا المصنع من قبل.")
+            self.view.show_error("خطأ", f"الصنف '{product_name}' غير موجود أو لم يتم شراؤه من هذا المصنع من قبل.")
 
     def _add_item_to_list(self):
         factory_name = self.view.factory_combobox.get()
         p_name = self.view.product_entry.get().strip()
         q_str, p_str = self.view.quantity_entry.get(), self.view.price_entry.get()
 
-        if not factory_name: return messagebox.showerror("خطأ", "الرجاء اختيار مصنع أولاً.")
-        if not p_name: return messagebox.showerror("خطأ", "الرجاء إدخال اسم الصنف.")
+        if not factory_name: return self.view.show_error("خطأ", "الرجاء اختيار مصنع أولاً.")
+        if not p_name: return self.view.show_error("خطأ", "الرجاء إدخال اسم الصنف.")
 
         # --- VALIDATION ---
         factory_id = self.factories_data.get(factory_name)
         product_id = self.model.get_purchased_product_by_name(p_name, factory_id)
         if not product_id:
-            return messagebox.showerror("خطأ", f"الصنف '{p_name}' غير موجود أو لم يتم شراؤه من هذا المصنع من قبل.")
+            return self.view.show_error("خطأ", f"الصنف '{p_name}' غير موجود أو لم يتم شراؤه من هذا المصنع من قبل.")
         
         try:
             quantity, price = int(q_str), float(p_str)
             if quantity <= 0 or price < 0: raise ValueError
-        except (ValueError, TypeError): return messagebox.showerror("خطأ", "الكمية والسعر يجب أن يكونا أرقامًا موجبة.")
+        except (ValueError, TypeError): return self.view.show_error("خطأ", "الكمية والسعر يجب أن يكونا أرقامًا موجبة.")
 
         if any(item['product_id'] == product_id for item in self.return_items):
-            return messagebox.showwarning("تنبيه", "هذا الصنف موجود بالفعل في قائمة المرتجع.")
+            return self.view.show_warning("تنبيه", "هذا الصنف موجود بالفعل في قائمة المرتجع.")
         
         if not self.return_items: self._lock_header_widgets()
 
@@ -109,7 +109,7 @@ class FactoryReturnController:
 
     def _remove_selected_item(self):
         selected_item_id = self.view.tree.focus()
-        if not selected_item_id: return messagebox.showerror("خطأ", "الرجاء تحديد صنف لحذفه.")
+        if not selected_item_id: return self.view.show_error("خطأ", "الرجاء تحديد صنف لحذفه.")
         
         # This logic is more robust than relying on name alone if names could duplicate
         selected_index = self.view.tree.index(selected_item_id)
@@ -122,11 +122,11 @@ class FactoryReturnController:
 
     def _save_return(self):
         if not self.view.factory_combobox.get() or not self.return_items:
-            return messagebox.showerror("خطأ", "الرجاء اختيار مصنع وإضافة أصناف للمرتجع.")
+            return self.view.show_error("خطأ", "الرجاء اختيار مصنع وإضافة أصناف للمرتجع.")
         
         try:
             r_date = datetime(int(self.view.year_menu.get()), int(self.view.month_menu.get()), int(self.view.day_menu.get())).strftime('%Y-%m-%d')
-        except ValueError: return messagebox.showerror("خطأ", "التاريخ المحدد غير صحيح.")
+        except ValueError: return self.view.show_error("خطأ", "التاريخ المحدد غير صحيح.")
         
         total_amount = sum(item['total'] for item in self.return_items)
         factory_id = self.factories_data[self.view.factory_combobox.get()]
@@ -135,8 +135,8 @@ class FactoryReturnController:
             factory_id, r_date, self.view.reason_entry.get(), self.return_items, total_amount
         )
         if success:
-            messagebox.showinfo("نجاح", "تم تسجيل المرتجع بنجاح.")
-            if messagebox.askyesno("طباعة", "هل تريد طباعة إيصال المرتجع؟"):
+            self.view.show_info("نجاح", "تم تسجيل المرتجع بنجاح.")
+            if self.view.show_confirmation("طباعة", "هل تريد طباعة إيصال المرتجع؟"):
                 report_data = {
                     'return_id': result['return_id'],
                     'factory_name': self.view.factory_combobox.get(),
@@ -150,7 +150,7 @@ class FactoryReturnController:
                 report_generator.generate_pdf()
             self.clear_form()
         else:
-            messagebox.showerror("فشل الحفظ", result)
+            self.view.show_error("فشل الحفظ", result)
 
     def _clear_item_inputs(self):
         # <<< MODIFICATION: Clear product Entry instead of ComboBox >>>

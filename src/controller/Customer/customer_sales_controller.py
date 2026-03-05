@@ -161,14 +161,14 @@ class CustomerSalesController:
         
         items_for_db = []; items_for_report = []; gross_total = 0; total_discount_amount = 0
         for item in self.bill_items:
-            price_after_value_discount = item['price'] - discount_value
-            percentage_discount_amount = price_after_value_discount * (discount_percentage / 100)
-            total_discount_per_piece = discount_value + percentage_discount_amount
-            gross_total += item['price'] * item['quantity']
-            total_discount_amount += total_discount_per_piece * item['quantity']
+            price_after_value_discount = round(item['price'] - discount_value, 2)
+            percentage_discount_amount = round(price_after_value_discount * (discount_percentage / 100), 2)
+            total_discount_per_piece = round(discount_value + percentage_discount_amount, 2)
+            gross_total += round(item['price'] * item['quantity'], 2)
+            total_discount_amount += round(total_discount_per_piece * item['quantity'], 2)
             items_for_db.append({'product_id': item['product_id'], 'quantity': item['quantity'], 'price': item['price'], 'discount': total_discount_per_piece, 'initial_price': item['initial_price']})
             report_item = item.copy(); report_item['discount'] = total_discount_per_piece; items_for_report.append(report_item)
-        net_total = gross_total - total_discount_amount
+        net_total = round(gross_total - total_discount_amount, 2)
         data_to_save = {'customer_id': self.customers_data[customer_name], 'distributor_id': self.distributor_id, 'date': bill_date, 'is_paid': self.view.paid_switch.get(), 'items_list': items_for_db, 'total_amount': net_total}
         
         success, result = self.model.add_sales_transaction(data_to_save)

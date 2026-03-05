@@ -7,22 +7,25 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfbase import pdfmetrics
 from bidi.algorithm import get_display
 import arabic_reshaper
-from tkinter import messagebox
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-from reportlab.lib.pagesizes import A4, letter, landscape 
+from reportlab.lib.pagesizes import A4 
 from reportlab.lib.units import cm 
-from reportlab.lib.enums import TA_RIGHT, TA_CENTER, TA_LEFT 
+from reportlab.lib.enums import TA_RIGHT, TA_CENTER 
 from reportlab.lib import colors
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 
 
 
 class AccountReportController:
-    def __init__(self, customer_id, distributor, db_conn):
+    def __init__(self, customer_id, distributor, db_conn, notifier=None):
         self.customer_data = {}
         self.customer_data['customer_id'] = customer_id
         self.customer_data['distributor'] = distributor
+        self._notifier = notifier
         self.pagesize = A4
         self.arabic_font_name = 'Helvetica' 
         self.model = AccountReportModel(self.customer_data['customer_id'], self.customer_data['distributor'], db_conn)
@@ -31,6 +34,17 @@ class AccountReportController:
         self._register_arabic_font()
         self.structure_pdf()
 
+    def _show_error(self, title, message):
+        if self._notifier and 'error' in self._notifier:
+            self._notifier['error'](title, message)
+
+    def _show_info(self, title, message):
+        if self._notifier and 'info' in self._notifier:
+            self._notifier['info'](title, message)
+
+    def _show_warning(self, title, message):
+        if self._notifier and 'warning' in self._notifier:
+            self._notifier['warning'](title, message)
 
     def _register_arabic_font(self):
         """Registers an Arabic-supporting font."""
@@ -48,7 +62,7 @@ class AccountReportController:
             try:
                 if os.path.exists(path):
                     pdfmetrics.registerFont(TTFont(font_name, path))
-                    print(f"Registered font '{font_name}' from {path}.")
+                    logger.info(f"Registered font '{font_name}' from {path}.")
                     self.arabic_font_name = font_name
                     registered = True
                     break
@@ -56,22 +70,24 @@ class AccountReportController:
                  continue
 
         if not registered:
-            print(f"Warning: Could not find Arial or suitable font. Using default '{self.arabic_font_name}'.")
-            messagebox.showwarning("خطأ في الخط", f"لم يتم العثور على خط Arial أو خط مناسب. قد لا يتم عرض النص العربي بشكل صحيح.\n سيتم استخدام الخط الافتراضي: {self.arabic_font_name}")
+            logger.warning(f"Could not find Arial or suitable font. Using default '{self.arabic_font_name}'.")
+            self._show_warning("خطأ في الخط", f"لم يتم العثور على خط Arial أو خط مناسب. قد لا يتم عرض النص العربي بشكل صحيح.\n سيتم استخدام الخط الافتراضي: {self.arabic_font_name}")
 
 
     def _get_rtl_style(self, alignment=TA_RIGHT, fontSize=10, leading=14, spaceBefore=6, spaceAfter=6):
         """Creates a customized ParagraphStyle for RTL text."""
         style_name = f'RTL_Style_{alignment}_{fontSize}_{leading}_{spaceBefore}_{spaceAfter}'
+        if not hasattr(self, '_style_cache'):
+            self._style_cache = {}
+        if style_name in self._style_cache:
+            return self._style_cache[style_name]
         styles = getSampleStyleSheet()
-        if style_name in styles:
-            return styles[style_name]
         new_style = ParagraphStyle(
             name=style_name, parent=styles['Normal'], fontName=self.arabic_font_name,
             alignment=alignment, fontSize=fontSize, leading=leading,
             wordWrap='RTL', spaceBefore=spaceBefore, spaceAfter=spaceAfter,
         )
-        styles.add(new_style)
+        self._style_cache[style_name] = new_style
         return new_style
 
 
@@ -90,7 +106,7 @@ class AccountReportController:
                 reshaped_text = arabic_reshaper.reshape(text_str)
                 return get_display(reshaped_text)
             except Exception as e:
-                print(f"Error reshaping/bidi text '{text_str}': {e}")
+                logger.error(f"Error reshaping/bidi text '{text_str}': {e}")
                 return text_str
         return text_str
 
@@ -100,65 +116,68 @@ class AccountReportController:
     def open_pdf(self, filename):
         """Opens the PDF file using the default system viewer."""
         if not os.path.exists(filename):
-             messagebox.showerror("خطأ", f"لم يتم العثور على ملف PDF: {filename}")
-             print(f"Error: PDF File not found at {filename}")
+             self._show_error("خطأ", f"لم يتم العثور على ملف PDF: {filename}")
+             logger.error(f"PDF File not found at {filename}")
              return
         try:
             if sys.platform == "win32":
-                os.startfile(filename, "print")
+                try:
+                    os.startfile(filename, "print")
+                except OSError:
+                    os.startfile(filename)
                 
             elif sys.platform == "darwin": # macOS
                 subprocess.run(['open', filename], check=True)
             else: # Linux variants
                 subprocess.run(['xdg-open', filename], check=True)
         except Exception as e:
-            messagebox.showerror("خطأ في فتح الملف", f"لا يمكن فتح ملف PDF:\n{e}")
-            print(f"Error opening PDF: {e}")
+            self._show_error("خطأ في فتح الملف", f"لا يمكن فتح ملف PDF:\n{e}")
+            logger.error(f"Error opening PDF: {e}", exc_info=True)
             
 
     def print_pdf(self, filename):
         """Attempts to print a PDF file using system commands."""
-        print(f"Attempting to print: {filename}")
+        logger.info(f"Attempting to print: {filename}")
         if not os.path.exists(filename):
-             messagebox.showerror("خطأ", f"لم يتم العثور على ملف PDF للطباعة: {filename}")
+             self._show_error("خطأ", f"لم يتم العثور على ملف PDF للطباعة: {filename}")
              return False
         if sys.platform == 'win32':
             try:
-                print("Direct printing unreliable on Windows. Opening PDF for manual printing.")
-                messagebox.showinfo("طباعة", "سيتم فتح ملف ال PDF للعرض والطباعة اليدوية.")
+                logger.info("Direct printing unreliable on Windows. Opening PDF for manual printing.")
+                self._show_info("طباعة", "سيتم فتح ملف ال PDF للعرض والطباعة اليدوية.")
                 self.open_pdf(filename)
                  
             except Exception as e:
-                messagebox.showerror("خطأ طباعة ويندوز", f"فشل إرسال الملف للطابعة أو فتحه: {e}")
+                self._show_error("خطأ طباعة ويندوز", f"فشل إرسال الملف للطابعة أو فتحه: {e}")
                 
         else:
             command = 'lp' if sys.platform == 'darwin' else 'lpr'
             try:
                 subprocess.run([command, filename], check=True)
-                print(f"Sent {filename} to the default printer via '{command}'.")
-                messagebox.showinfo("تمت الطباعة", f"تم إرسال '{os.path.basename(filename)}' إلى الطابعة الافتراضية.")
+                logger.info(f"Sent {filename} to the default printer via '{command}'.")
+                self._show_info("تمت الطباعة", f"تم إرسال '{os.path.basename(filename)}' إلى الطابعة الافتراضية.")
             except subprocess.CalledProcessError as e:
-                 messagebox.showerror("خطأ في الطباعة", f"فشلت عملية الطباعة.\nرمز الخطأ: {e.returncode}")
+                 self._show_error("خطأ في الطباعة", f"فشلت عملية الطباعة.\nرمز الخطأ: {e.returncode}")
                  
             except FileNotFoundError:
-                 messagebox.showerror("خطأ في الطباعة", f"أمر الطباعة '{command}' غير موجود.")
+                 self._show_error("خطأ في الطباعة", f"أمر الطباعة '{command}' غير موجود.")
             except Exception as e:
-                 messagebox.showerror("خطأ في الطباعة", f"حدث خطأ غير متوقع أثناء الطباعة: {e}")
+                 self._show_error("خطأ في الطباعة", f"حدث خطأ غير متوقع أثناء الطباعة: {e}")
                  
 
     def delete_pdf(self, file_path):
         """Deletes the specified PDF file, with error handling."""
-        print(f"Attempting to delete: {file_path}")
+        logger.info(f"Attempting to delete: {file_path}")
         try:
             if os.path.exists(file_path):
                 os.remove(file_path)
-                print(f"Successfully deleted: {file_path}")
+                logger.info(f"Successfully deleted: {file_path}")
             else:
-                print(f"Deletion skipped: File not found at {file_path}")
+                logger.info(f"Deletion skipped: File not found at {file_path}")
         except PermissionError:
-            messagebox.showerror("Error Deleting File", f"Permission denied to delete file:\n{file_path}")
+            self._show_error("Error Deleting File", f"Permission denied to delete file:\n{file_path}")
         except OSError as e:
-            messagebox.showerror("Error Deleting File", f"Could not delete file:\n{file_path}\nError: {e}")
+            self._show_error("Error Deleting File", f"Could not delete file:\n{file_path}\nError: {e}")
 
 
     def define_data(self):
@@ -181,7 +200,7 @@ class AccountReportController:
             header_style = self._get_rtl_style(alignment=TA_CENTER, fontSize=14, spaceAfter=10)
             subheader_style = self._get_rtl_style(alignment=TA_CENTER, fontSize=10, spaceBefore=2, spaceAfter=10)
             final_total_style = self._get_rtl_style(alignment=TA_CENTER, fontSize=12, spaceBefore=10, spaceAfter=10)
-            story.append(Paragraph(self._reshape_and_bidi(f"كشف حساب مصنع: {self.customer_data['cus_name']}"), header_style))
+            story.append(Paragraph(self._reshape_and_bidi(f"كشف حساب عميل: {self.customer_data['cus_name']}"), header_style))
             story.append(Paragraph(self._reshape_and_bidi(f"تاريخ التقرير: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"), subheader_style))
             story.append(Spacer(1, 0.8*cm))
 
@@ -198,7 +217,7 @@ class AccountReportController:
 
             All_Data.sort(key=lambda item: item[1]) # Sort by date
 
-            print(f'All_Data sorted: {All_Data}')
+            logger.debug(f'All_Data sorted: {All_Data}')
 
             # Loop through sorted data and populate table rows correctly
             for process in All_Data:
@@ -236,7 +255,7 @@ class AccountReportController:
                           usable_width * 0.25] # مرتجع
             
             actual_total_width = sum(col_widths)
-            print(f"Calculated Column Widths (cm): {[w/cm for w in col_widths]}. Total Table Width: {actual_total_width/cm:.2f} cm")
+            logger.debug(f"Calculated Column Widths (cm): {[w/cm for w in col_widths]}. Total Table Width: {actual_total_width/cm:.2f} cm")
 
             # --- Define Table Style ---
             table_style = TableStyle([
@@ -286,7 +305,8 @@ class AccountReportController:
             
             
             
-            final_balance_text1 = f"{self._reshape_and_bidi('ج.م')} {abs(self.customer_data['paid_purchases_data']):,.2f} : {self._reshape_and_bidi("اجمالى المدفوع مسبقا اثناء الشراء")}"
+            _label_paid = self._reshape_and_bidi('اجمالى المدفوع مسبقا اثناء الشراء')
+            final_balance_text1 = f"{self._reshape_and_bidi('ج.م')} {abs(self.customer_data['paid_purchases_data']):,.2f} : {_label_paid}"
             final_balance_text2 = f"{self._reshape_and_bidi('ج.م')} {abs(self.customer_data['total_balance']):,.2f} : {balance_desc}"
             story.append(Paragraph(final_balance_text1, final_total_style))
             story.append(Paragraph(final_balance_text2, final_total_style))
@@ -295,8 +315,8 @@ class AccountReportController:
             self.create_and_print_pdf(story, f"customer_{self.customer_data['customer_id']}_statement_sidebyside", margin=margin_size)
 
         except Exception as e:
-            messagebox.showerror("خطأ عام", f"حدث خطأ غير متوقع أثناء إنشاء الكشف: {e}")
-            print(f"An unexpected error occurred: {e}")
+            self._show_error("خطأ عام", f"حدث خطأ غير متوقع أثناء إنشاء الكشف: {e}")
+            logger.error(f"An unexpected error occurred: {e}", exc_info=True)
 
     def create_and_print_pdf(self, story, base_filename, margin=1.5*cm):
         """Creates, saves, and optionally prints the PDF using specified margins."""
@@ -305,8 +325,8 @@ class AccountReportController:
             try:
                 os.makedirs(save_dir)
             except OSError as e:
-                 messagebox.showerror("Error Creating Directory", f"Could not create directory '{save_dir}': {e}")
-                 print(f"Error creating directory {save_dir}: {e}")
+                 self._show_error("Error Creating Directory", f"Could not create directory '{save_dir}': {e}")
+                 logger.error(f"Error creating directory {save_dir}: {e}")
                  return
 
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -314,9 +334,7 @@ class AccountReportController:
         
 
         try:
-            pdf_title = f"Account Statement - {self.customer_data['customer_id']}"
-            customer_name = "Unknown customer"
-            pdf_title = self._reshape_and_bidi(f"كشف حساب مصنع: {self.customer_data['cus_name']}")
+            pdf_title = self._reshape_and_bidi(f"كشف حساب عميل: {self.customer_data['cus_name']}")
       
             doc = SimpleDocTemplate(
                 self.pdf_filename,
@@ -329,11 +347,11 @@ class AccountReportController:
                 title=pdf_title,
             )
             doc.build(story)
-            print(f"تم إنشاء كشف الحساب بنجاح: {self.pdf_filename} with {margin/cm:.1f}cm margins")
+            logger.info(f"تم إنشاء كشف الحساب بنجاح: {self.pdf_filename} with {margin/cm:.1f}cm margins")
             self.open_pdf(self.pdf_filename)
 
         except Exception as e:
-            messagebox.showerror("خطأ في إنشاء PDF", f"فشل إنشاء ملف PDF: {e}\nFile: {self.pdf_filename}")
-            print(f"Error building PDF '{self.pdf_filename}': {e}")
+            self._show_error("خطأ في إنشاء PDF", f"فشل إنشاء ملف PDF: {e}\nFile: {self.pdf_filename}")
+            logger.error(f"Error building PDF '{self.pdf_filename}': {e}", exc_info=True)
             
 

@@ -1,4 +1,7 @@
 import sqlite3
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class CustomerPayModel:
     def __init__(self, db_conn):
@@ -17,7 +20,7 @@ class CustomerPayModel:
             """, (distributor_id,))
             return self.cursor.fetchall()
         except sqlite3.Error as e:
-            print(f"Database error in get_customers_by_distributor: {e}")
+            logger.error("Database error in get_customers_by_distributor: %s", e, exc_info=True)
             return []
 
     def get_all_wallets(self):
@@ -26,7 +29,7 @@ class CustomerPayModel:
             self.cursor.execute("SELECT wallet_id, name, current_balance FROM Wallets ORDER BY name")
             return self.cursor.fetchall()
         except sqlite3.Error as e:
-            print(f"Database error in get_all_wallets: {e}")
+            logger.error("Database error in get_all_wallets: %s", e, exc_info=True)
             return []
 
     def add_payment(self, customer_id, distributor_id, wallet_id, amount_paid, payment_date):
@@ -44,7 +47,7 @@ class CustomerPayModel:
             balance_before = self.cursor.fetchone()[0]
 
             # 2. Calculate new customer balance (debt decreases)
-            balance_after = balance_before - amount_paid
+            balance_after = round(balance_before - amount_paid, 2)
 
             # 3. Update customer's account balance and last payment date
             self.cursor.execute("""
@@ -55,7 +58,7 @@ class CustomerPayModel:
 
             # 4. Update wallet's balance (money increases)
             self.cursor.execute(
-                "UPDATE Wallets SET current_balance = current_balance + ? WHERE wallet_id = ?",
+                "UPDATE Wallets SET current_balance = round(current_balance + ?, 2) WHERE wallet_id = ?",
                 (amount_paid, wallet_id)
             )
 
@@ -72,7 +75,7 @@ class CustomerPayModel:
 
         except sqlite3.Error as e:
             self.conn.rollback()
-            print(f"Transaction failed in add_payment (Customer): {e}")
+            logger.error("Transaction failed in add_payment (Customer): %s", e, exc_info=True)
             return False, f"حدث خطأ أثناء حفظ الدفعة: {e}"
 
     def get_distributor_id_by_name(self, distributor_name):
@@ -82,7 +85,7 @@ class CustomerPayModel:
             result = self.cursor.fetchone()
             return result[0] if result else None
         except sqlite3.Error as e:
-            print(f"Database error in get_distributor_id_by_name: {e}")
+            logger.error("Database error in get_distributor_id_by_name: %s", e, exc_info=True)
             return None
 
     def get_distributor_logo_by_name(self, distributor_name):
@@ -91,5 +94,5 @@ class CustomerPayModel:
             result = self.cursor.fetchone()
             return result[0] if result and result[0] else None
         except Exception as e:
-            print(f"Error fetching logo path: {e}")
+            logger.error("Error fetching logo path: %s", e, exc_info=True)
             return None

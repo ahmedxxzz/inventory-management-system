@@ -1,4 +1,7 @@
 import os
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class DistributorModel:
     def __init__(self, db_conn):
@@ -24,6 +27,7 @@ class DistributorModel:
             return True, None
         except Exception as e:
             self.conn.rollback()
+            logger.error("Failed to add distributor '%s': %s", distributor_name, e, exc_info=True)
             return False, e
 
     def update_distributor(self, distributor_id, distributor_name, logo_path=None):
@@ -35,11 +39,21 @@ class DistributorModel:
             return True, None
         except Exception as e:
             self.conn.rollback()
+            logger.error("Failed to update distributor %s: %s", distributor_id, e, exc_info=True)
             return False, e
 
     def delete_distributor(self, distributor_id):
         """Deletes a distributor and their associated logo file."""
         try:
+            # Check for dependent records before deleting
+            self.cursor.execute("SELECT COUNT(*) FROM Product WHERE distributor_id = ?", (distributor_id,))
+            if self.cursor.fetchone()[0] > 0:
+                return False, "لا يمكن حذف الموزع لأنه مرتبط بمنتجات موجودة. يرجى حذف المنتجات المرتبطة أولاً."
+            
+            self.cursor.execute("SELECT COUNT(*) FROM Customer_Distributor_Accounts WHERE distributor_id = ?", (distributor_id,))
+            if self.cursor.fetchone()[0] > 0:
+                return False, "لا يمكن حذف الموزع لأنه مرتبط بحسابات عملاء. يرجى حذف الحسابات المرتبطة أولاً."
+
             # First, get the logo path to delete the associated file
             old_data = self.get_distributor_by_id(distributor_id)
             if old_data and old_data[1]: # old_data[1] is the logo_path
@@ -52,7 +66,8 @@ class DistributorModel:
             return True, None
         except Exception as e:
             self.conn.rollback()
-            return False, e
+            logger.error("Failed to delete distributor %s: %s", distributor_id, e, exc_info=True)
+            return False, f"حدث خطأ أثناء الحذف: {e}"
             
     def distributor_exists(self, distributor_name):
         self.cursor.execute("SELECT 1 FROM Distributor WHERE name = ?", (distributor_name,))

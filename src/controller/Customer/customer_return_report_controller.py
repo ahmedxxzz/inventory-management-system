@@ -2,8 +2,6 @@ import os
 import sys
 import subprocess
 import time
-import traceback
-from tkinter import messagebox
 from datetime import datetime
 
 from reportlab.lib import colors
@@ -17,14 +15,18 @@ from reportlab.platypus import SimpleDocTemplate, Image, Spacer, Table, TableSty
 
 import arabic_reshaper
 from bidi.algorithm import get_display
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class CustomerReturnReportController:
     """
     Generates a PDF return receipt for a customer.
     Accepts a single dictionary of return data.
     """
-    def __init__(self, return_data):
+    def __init__(self, return_data, notifier=None):
         self.return_data = return_data
+        self._notifier = notifier
         self.arabic_font_name = 'Arial'
         self.bold_arabic_font_name = "Arial-Bold"
         self.pagesize = letter
@@ -37,12 +39,16 @@ class CustomerReturnReportController:
             pdfmetrics.registerFont(TTFont(self.arabic_font_name, regular_path))
             bold_path = os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts", "arialbd.ttf")
             pdfmetrics.registerFont(TTFont(self.bold_arabic_font_name, bold_path))
-            print("Successfully registered Arial fonts for return report.")
+            logger.info("Successfully registered Arial fonts for return report.")
         except Exception as e:
-            print(f"Warning: Could not register system Arial fonts. Fallback to Helvetica. Error: {e}")
+            logger.warning(f"Could not register system Arial fonts. Fallback to Helvetica. Error: {e}")
             self.arabic_font_name = 'Helvetica'
             self.bold_arabic_font_name = 'Helvetica-Bold'
             
+    def _show_error(self, title, message):
+        if self._notifier and 'error' in self._notifier:
+            self._notifier['error'](title, message)
+
     def _reshape(self, text):
         """Helper method to reshape and apply bidi algorithm."""
         return get_display(arabic_reshaper.reshape(str(text)))
@@ -140,8 +146,8 @@ class CustomerReturnReportController:
             doc.build(elements)
             self._open_pdf(file_path)
         except Exception as e:
-            messagebox.showerror("خطأ في إنشاء PDF", f"فشل إنشاء ملف PDF: {e}")
-            traceback.print_exc()
+            self._show_error("خطأ في إنشاء PDF", f"فشل إنشاء ملف PDF: {e}")
+            logger.error("Failed to create return PDF: %s", e, exc_info=True)
 
     def _open_pdf(self, filename):
         """Opens the specified file using the default system application."""
@@ -154,5 +160,5 @@ class CustomerReturnReportController:
             else:
                 subprocess.run(['xdg-open', filename], check=True)
         except Exception as e:
-            messagebox.showerror("خطأ في فتح الملف", f"لا يمكن فتح ملف PDF:\n{e}")
+            self._show_error("خطأ في فتح الملف", f"لا يمكن فتح ملف PDF:\n{e}")
 

@@ -3,6 +3,9 @@ import subprocess
 from fpdf import FPDF
 import arabic_reshaper
 from bidi.algorithm import get_display
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class BuyReportController:
     """
@@ -44,12 +47,12 @@ class BuyReportController:
                 pdf.add_font("ArialUnicode", "", arial_path, uni=True)
                 pdf.add_font("ArialUnicode", "B", arial_path, uni=True)
                 self.unicode_font_loaded = True
-                print("Successfully loaded system Arial font for Arabic support.")
+                logger.info("Successfully loaded system Arial font for Arabic support.")
             else:
                 raise RuntimeError("Arial.ttf not found in system Fonts directory.")
 
         except Exception as e:
-            print(f"WARNING: Could not load system font for Arabic. Text may not render correctly. Error: {e}")
+            logger.warning(f"Could not load system font for Arabic. Text may not render correctly. Error: {e}")
             self.unicode_font_loaded = False
         
         self._draw_header(pdf)
@@ -69,7 +72,7 @@ class BuyReportController:
             pdf.image(self.logo_path, x=x_pos, w=logo_width)
             pdf.ln(10)
         except Exception as e:
-            print(f"Could not load logo: {e}")
+            logger.error(f"Could not load logo: {e}")
             self._set_font(pdf, style="B", size=12)
             pdf.cell(0, 10, self._handle_arabic("لم يتم العثور على اللوجو"), ln=1, align="C")
             pdf.ln(10)
@@ -160,7 +163,7 @@ class BuyReportController:
             return os.path.abspath(full_path)
 
         except Exception as e:
-            print(f"Error saving PDF: {e}")
+            logger.error(f"Error saving PDF: {e}", exc_info=True)
             return None
         finally:
             os.chdir(original_cwd)
@@ -175,4 +178,4 @@ class BuyReportController:
             else:
                 subprocess.Popen(['xdg-open', file_path])
         except Exception as e:
-            print(f"Error opening PDF automatically: {e}")
+            logger.error(f"Error opening PDF automatically: {e}", exc_info=True)

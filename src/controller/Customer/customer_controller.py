@@ -81,13 +81,12 @@ class CustomerController:
 
 
     def check_password(self):
-        from main import PASSWORD
-        password = self.view.create_password_popup()
-        if password == PASSWORD:
-            return True
-        elif password !=PASSWORD  and password is not None :
-            self.view.message("showinfo", "خطأ", "كلمة المرور غير صحيحة")
-            return self.check_password()
-        if password is None:
-            return False
+        from config import PASSWORD
+        while True:
+            password = self.view.create_password_popup()
+            if password is None:
+                return False
+            if password == PASSWORD:
+                return True
+            self.view.message("showinfo", "خطأ", "كلمة المرور غير صحيحة")
 

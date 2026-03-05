@@ -33,11 +33,15 @@ class ExtraCostController:
 
     def check_inputs(self):
         extracost = self.view.adds_type.get().strip()
-        price = float(self.view.price.get()) if self.view.price.get() != '' else 0
+        try:
+            price = float(self.view.price.get()) if self.view.price.get() != '' else 0
+        except ValueError:
+            self.view.message('showinfo', 'خطأ', 'سعر المصروفات يجب أن يكون رقمًا صحيحًا')
+            return False
         wallet = self.view.wallet.get() if self.view.wallet.get() != 'اختار الخزنة' else None
 
         if extracost == '' or price == 0 :
-            self.view.message('showinfo', ' خطاء', 'يرجى عدم ترك الحقول فارغة')
+            self.view.message('showinfo', ' خطأ', 'يرجى عدم ترك الحقول فارغة')
             return False
         if price <= 0.0:
             self.view.message('showinfo', 'عملية فاشلة', 'سعر المصروفات  يجب ان يكون اكبر من 0')

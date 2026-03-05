@@ -4,6 +4,9 @@ from fpdf import FPDF
 import arabic_reshaper
 from bidi.algorithm import get_display
 import sys
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class FactoryReturnReportController:
     """
@@ -50,12 +53,12 @@ class FactoryReturnReportController:
                     pdf.add_font("ArialUnicode", "", arial_path, uni=True)
                     pdf.add_font("ArialUnicode", "B", arial_path, uni=True)
                     self.unicode_font_loaded = True
-                    print("Successfully loaded system Arial font for Arabic support.")
+                    logger.info("Successfully loaded system Arial font for Arabic support.")
                 else:
                     raise RuntimeError("Arial.ttf not found in system Fonts directory.")
             # Add paths for other OS if needed
         except Exception as e:
-            print(f"WARNING: Could not load system font for Arabic. Error: {e}")
+            logger.warning(f"Could not load system font for Arabic. Error: {e}")
             self.unicode_font_loaded = False
         
         self._draw_header(pdf)
@@ -165,7 +168,7 @@ class FactoryReturnReportController:
             pdf.output(full_path)
             return os.path.abspath(full_path)
         except Exception as e:
-            print(f"Error saving PDF: {e}")
+            logger.error(f"Error saving PDF: {e}", exc_info=True)
             return None
         finally:
             os.chdir(original_cwd) # Always change back to the original directory
@@ -174,10 +177,13 @@ class FactoryReturnReportController:
         """Opens the PDF file with the default system application, optionally for printing."""
         try:
             if sys.platform == "win32":
-                os.startfile(file_path, operation)
+                try:
+                    os.startfile(file_path, operation)
+                except OSError:
+                    os.startfile(file_path)
             elif sys.platform == "darwin": # macOS
                 subprocess.Popen(['open', file_path])
             else: # Linux
                 subprocess.Popen(['xdg-open', file_path])
         except Exception as e:
-            print(f"Error opening PDF automatically: {e}")
+            logger.error(f"Error opening PDF automatically: {e}", exc_info=True)

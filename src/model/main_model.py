@@ -1,18 +1,24 @@
 import sqlite3, os
 from datetime import datetime, timedelta
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class MainModel:
     def __init__(self):
         self.db_file = "IMS.db"
         is_exist = False
         if os.path.exists(self.db_file):
-            print(f"Database {self.db_file} already exists. Skipping database setup.......")
+            logger.info(f"Database {self.db_file} already exists. Skipping database setup.")
             is_exist = True
         self.conn = sqlite3.connect(self.db_file, check_same_thread=False)
         self.cursor = self.conn.cursor()
+        self.cursor.execute("PRAGMA foreign_keys = ON")
         if not is_exist:
-            print(f"Database {self.db_file} isn't exists. Setting up database........")
+            logger.info(f"Database {self.db_file} does not exist. Setting up database.")
             self.create_tables()
+        else:
+            self._run_migrations()
 
     
     def create_tables(self):
@@ -224,13 +230,46 @@ class MainModel:
                     type TEXT NOT NULL,
                     reference_id INTEGER
                     );
+
+                    CREATE TABLE Edit_Log (
+                    log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    table_name TEXT NOT NULL,
+                    record_id INTEGER NOT NULL,
+                    field_name TEXT NOT NULL,
+                    old_value TEXT,
+                    new_value TEXT,
+                    edit_date TEXT NOT NULL
+                    );
                     ''')
         
             self.conn.commit()
 
         except Exception as e:
-            print(f"there is an error in creating tables: {e}")
+            logger.error(f"Error creating tables: {e}", exc_info=True)
 
+
+    def _run_migrations(self):
+        """Applies incremental schema changes for existing databases."""
+        try:
+            self.cursor.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='Edit_Log'"
+            )
+            if not self.cursor.fetchone():
+                self.cursor.execute('''
+                    CREATE TABLE Edit_Log (
+                        log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        table_name TEXT NOT NULL,
+                        record_id INTEGER NOT NULL,
+                        field_name TEXT NOT NULL,
+                        old_value TEXT,
+                        new_value TEXT,
+                        edit_date TEXT NOT NULL
+                    )
+                ''')
+                self.conn.commit()
+                logger.info("Migration: Created Edit_Log table.")
+        except Exception as e:
+            logger.error(f"Error running migrations: {e}", exc_info=True)
 
     def get_distributors(self):
         """get distributors names
@@ -254,6 +293,7 @@ class MainModel:
             # Create a NEW connection specifically for this thread's execution
             conn = sqlite3.connect(self.db_file)
             cursor = conn.cursor()
+            cursor.execute("PRAGMA foreign_keys = ON")
 
             # Call the helper methods, but pass the new cursor to them
             self._check_stale_factories(cursor)
@@ -262,7 +302,7 @@ class MainModel:
             
             conn.commit()
         except sqlite3.Error as e:
-            print(f"Error during notification generation in thread: {e}")
+            logger.error(f"Error during notification generation in thread: {e}", exc_info=True)
         finally:
             # CRITICAL: Always close the connection for this thread when done
             if conn:

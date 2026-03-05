@@ -3,6 +3,9 @@ from arabic_reshaper import ArabicReshaper
 from bidi.algorithm import get_display
 import os, sys
 import subprocess
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class FactoryPayReportController:
     def __init__( self,data):
@@ -33,7 +36,7 @@ class FactoryPayReportController:
             pdf.add_font("SegoeUI", "B", "Z_Files/required files/SegoeUI/Segoe.UI_.Bold.ttf", uni=True)
             pdf.set_font("SegoeUI", size=12)
         except RuntimeError:
-            print("خطأ: لم يتم العثور على ملف الخط. تأكد من أن المسار صحيح.")
+            logger.warning("خطأ: لم يتم العثور على ملف الخط. تأكد من أن المسار صحيح.")
             pdf.set_font("Arial", size=12)
 
 
@@ -136,10 +139,11 @@ class FactoryPayReportController:
         try:
             # هذا السطر يعمل فقط على ويندوز
             if sys.platform == "win32":
-                # <<< --- هذا هو التعديل الوحيد والمطلوب --- >>>
-                # إضافة 'print' كفعل افتراضي لتنفيذه على الملف
-                os.startfile(file_path, 'print')
-                print(f"تم إرسال الملف '{file_path}' إلى قائمة الطباعة.")
+                try:
+                    os.startfile(file_path, 'print')
+                except OSError:
+                    os.startfile(file_path)
+                logger.info(f"تم إرسال الملف '{file_path}' إلى قائمة الطباعة.")
             else:
                 # الأنظمة الأخرى لا تدعم هذا الأمر مباشرة، سنكتفي بفتحه
                 # (يمكن استخدام أوامر أكثر تعقيداً مثل 'lp' أو 'lpr' في لينكس/ماك)
@@ -147,9 +151,9 @@ class FactoryPayReportController:
                     subprocess.Popen(["open", file_path])
                 else: # Linux
                     subprocess.Popen(["xdg-open", file_path])
-                print(f"تم فتح الملف '{file_path}' (الطباعة المباشرة غير مدعومة تلقائياً على هذا النظام).")
+                logger.info(f"تم فتح الملف '{file_path}' (الطباعة المباشرة غير مدعومة تلقائياً على هذا النظام).")
 
         except FileNotFoundError:
-            print(f"خطأ: لم يتم العثور على الملف '{file_path}'.")
+            logger.error(f"خطأ: لم يتم العثور على الملف '{file_path}'.")
         except Exception as e:
-            print(f"حدث خطأ أثناء محاولة طباعة الملف: {e}")
+            logger.error(f"حدث خطأ أثناء محاولة طباعة الملف: {e}", exc_info=True)

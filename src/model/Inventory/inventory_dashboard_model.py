@@ -1,4 +1,7 @@
-import datetime   
+import datetime
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class InventoryDashboardModel:
     def __init__(self, db_conn):
@@ -42,7 +45,7 @@ class InventoryDashboardModel:
             start_date_period = current_datetime.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
             
         else:
-            print("Invalid period_type. Please use 'اسبوعيا', 'شهريا', or 'سنويا'.")
+            logger.warning("Invalid period_type '%s'. Please use 'اسبوعيا', 'شهريا', or 'سنويا'.", period_type)
             return []
 
         
@@ -85,7 +88,7 @@ class InventoryDashboardModel:
 
 
         except Exception as e:
-            print(f"An unexpected error occurred: {e}")
+            logger.error("An unexpected error occurred in get_product_sales_by_period: %s", e, exc_info=True)
 
         return sales_data
 
@@ -118,7 +121,7 @@ class InventoryDashboardModel:
             # بداية السنة (يوم 1 شهر 1) الساعة 00:00:00
             start_date = current_datetime.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
         else:
-            print("Invalid period_type. Please use 'اسبوعيا', 'شهريا', or 'سنويا'.")
+            logger.warning("Invalid period_type '%s'. Please use 'اسبوعيا', 'شهريا', or 'سنويا'.", period_type)
             return []
 
 
@@ -171,7 +174,7 @@ class InventoryDashboardModel:
             additional_costs = result if result is not None else 0.0
 
         except Exception as e:
-            print(f"An unexpected error occurred: {e}")
+            logger.error("An unexpected error occurred in get_profit: %s", e, exc_info=True)
             return []
 
         # 4. Calculate the total (Sales - (Purchases + Additional Costs))

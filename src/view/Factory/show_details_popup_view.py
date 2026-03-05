@@ -1,13 +1,33 @@
 import customtkinter as ctk
-from tkinter import  ttk 
+from tkinter import  ttk, messagebox
 class ShowDetailsPopupView(ctk.CTkToplevel):
     def __init__(self, root, operation_type):
         super().__init__(root)
-        self.geometry("750x450")
+        self.geometry("750x500")
         self.title("operation details Window")
         self.grab_set()
         
+        self._create_action_bar()
         self.create_bottom_frame(operation_type)
+
+    def _create_action_bar(self):
+        """Creates a top bar with the delete and edit buttons."""
+        bar = ctk.CTkFrame(self, fg_color='transparent')
+        bar.pack(side='top', fill='x', padx=10, pady=(10, 0))
+
+        self.delete_btn = ctk.CTkButton(
+            bar, text='\u202Bحذف المعاملة',
+            fg_color='#DC3545', hover_color='#C82333',
+            font=('Arial', 14, 'bold'), width=160,
+        )
+        self.delete_btn.pack(side='right', padx=5)
+
+        self.edit_btn = ctk.CTkButton(
+            bar, text='\u202Bتعديل المعاملة',
+            fg_color='#FFA500', hover_color='#E69500',
+            font=('Arial', 14, 'bold'), width=160,
+        )
+        self.edit_btn.pack(side='right', padx=5)
 
 
 

@@ -1,4 +1,7 @@
 import sqlite3
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class CustomerReturnModel:
     def __init__(self, db_conn):
@@ -17,7 +20,7 @@ class CustomerReturnModel:
             """, (distributor_id,))
             return self.cursor.fetchall()
         except sqlite3.Error as e:
-            print(f"Database error in get_customers_by_distributor: {e}")
+            logger.error("Database error in get_customers_by_distributor: %s", e, exc_info=True)
             return []
 
     def get_product_by_name_and_distributor(self, product_name, distributor_id):
@@ -32,7 +35,7 @@ class CustomerReturnModel:
             """, (product_name, distributor_id))
             return self.cursor.fetchone() # Returns (product_id, name, selling_price) or None
         except sqlite3.Error as e:
-            print(f"Database error in get_product_by_name_and_distributor: {e}")
+            logger.error("Database error in get_product_by_name_and_distributor: %s", e, exc_info=True)
             return None
 
     def check_if_customer_purchased_product(self, customer_id, product_id, distributor_id):
@@ -52,7 +55,7 @@ class CustomerReturnModel:
             """, (customer_id, distributor_id, product_id))
             return self.cursor.fetchone() is not None # Returns True if a row is found
         except sqlite3.Error as e:
-            print(f"Database error in check_if_customer_purchased_product: {e}")
+            logger.error("Database error in check_if_customer_purchased_product: %s", e, exc_info=True)
             return False
 
     # <<< --- NEW FUNCTION TO GET LAST PURCHASE PRICE --- START --->
@@ -74,7 +77,7 @@ class CustomerReturnModel:
             result = self.cursor.fetchone()
             return result[0] if result else None
         except sqlite3.Error as e:
-            print(f"Database error in get_last_purchase_price: {e}")
+            logger.error("Database error in get_last_purchase_price: %s", e, exc_info=True)
             return None
     # <<< --- NEW FUNCTION --- END --->
 
@@ -98,7 +101,7 @@ class CustomerReturnModel:
                 raise sqlite3.Error("Failed to fetch customer account balances.")
             
             balance_before, quantity_before = result
-            balance_after = balance_before - data['total_amount']
+            balance_after = round(balance_before - data['total_amount'], 2)
             self.cursor.execute("INSERT INTO Customer_Returns (date, total_amount, balance_before, balance_after, customer_id, distributor_id, reason) VALUES (?, ?, ?, ?, ?, ?, ?)", (data['date'], data['total_amount'], balance_before, balance_after, data['customer_id'], data['distributor_id'], data['reason']))
             return_id = self.cursor.lastrowid
             total_returned_quantity = 0
@@ -112,6 +115,7 @@ class CustomerReturnModel:
             return True, {'return_id': return_id, 'balance_before': balance_before, 'balance_after': balance_after}
         except sqlite3.Error as e:
             self.conn.rollback()
+            logger.error("Transaction failed in add_return_transaction: %s", e, exc_info=True)
             return False, f"حدث خطأ أثناء حفظ المرتجع: {e}"
 
     def get_distributor_id_by_name(self, distributor_name):
@@ -121,7 +125,7 @@ class CustomerReturnModel:
             result = self.cursor.fetchone()
             return result[0] if result else None
         except sqlite3.Error as e:
-            print(f"Database error in get_distributor_id_by_name: {e}")
+            logger.error("Database error in get_distributor_id_by_name: %s", e, exc_info=True)
             return None
 
     def get_distributor_logo_by_name(self, distributor_name):
@@ -130,5 +134,5 @@ class CustomerReturnModel:
             result = self.cursor.fetchone()
             return result[0] if result and result[0] else None
         except Exception as e:
-            print(f"Error fetching logo path: {e}")
+            logger.error("Error fetching logo path: %s", e, exc_info=True)
             return None

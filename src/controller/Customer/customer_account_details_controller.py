@@ -57,7 +57,15 @@ class CustomerAccountDetailsController:
     def get_selected_transaction(self, row_values):
         if row_values:
             from controller.Customer.show_details_popup_controller import ShowDetailsPopupController
-            popup = ShowDetailsPopupController(self.root, row_values[0], row_values[2], self.db_conn)
+            popup = ShowDetailsPopupController(
+                self.root, row_values[0], row_values[2], self.db_conn,
+                on_delete_callback=self._refresh_after_delete,
+            )
+
+    def _refresh_after_delete(self):
+        """Re-reads customer data and transactions after a delete."""
+        self.fill_data()
+        self.view.populate_treeview(self.model.get_customer_transactions())
 
 
     def report(self):

@@ -1,4 +1,7 @@
 import sqlite3
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class FactoryReturnModel:
     def __init__(self, db_conn):
@@ -11,7 +14,7 @@ class FactoryReturnModel:
             self.cursor.execute("SELECT factory_id, name, current_balance FROM Factories ORDER BY name")
             return self.cursor.fetchall()
         except sqlite3.Error as e:
-            print(f"Database error: {e}")
+            logger.error("Database error in get_all_factories: %s", e, exc_info=True)
             return []
 
     # <<<--- NEW, MORE SPECIFIC FUNCTION FOR VALIDATION --- START --->
@@ -32,7 +35,7 @@ class FactoryReturnModel:
             result = self.cursor.fetchone()
             return result[0] if result else None
         except sqlite3.Error as e:
-            print(f"Database error in get_purchased_product_by_name: {e}")
+            logger.error("Database error in get_purchased_product_by_name: %s", e, exc_info=True)
             return None
     # <<<--- NEW, MORE SPECIFIC FUNCTION FOR VALIDATION --- END --->
 
@@ -52,7 +55,7 @@ class FactoryReturnModel:
             result = self.cursor.fetchone()
             return result[0] if result else 0.00
         except sqlite3.Error as e:
-            print(f"Database error: {e}")
+            logger.error("Database error in get_last_purchase_price: %s", e, exc_info=True)
             return 0.00
 
     def add_return_transaction(self, factory_id, return_date, reason, items_list, total_amount):
@@ -65,7 +68,7 @@ class FactoryReturnModel:
             self.cursor.execute("SELECT current_balance, current_quantity FROM Factories WHERE factory_id = ?", (factory_id,))
             balance_before, quantity_before = self.cursor.fetchone()
             
-            balance_after = balance_before - total_amount
+            balance_after = round(balance_before - total_amount, 2)
             
             self.cursor.execute("""
                 INSERT INTO Factory_Returns (date, total_amount, balance_before, balance_after, factory_id, reason)
@@ -76,6 +79,14 @@ class FactoryReturnModel:
             
             total_returned_quantity = 0
             for item in items_list:
+                # Check available stock before subtracting
+                self.cursor.execute("SELECT available_quantity FROM Product WHERE product_id = ?", (item['product_id'],))
+                current_stock = self.cursor.fetchone()[0]
+                if current_stock < item['quantity']:
+                    self.cursor.execute("SELECT name FROM Product WHERE product_id = ?", (item['product_id'],))
+                    p_name = self.cursor.fetchone()[0]
+                    raise sqlite3.Error(f"الكمية المتاحة للصنف '{p_name}' ({current_stock}) أقل من كمية المرتجع ({item['quantity']}).")
+                
                 total_returned_quantity += item['quantity']
                 self.cursor.execute("""
                     INSERT INTO Factory_Return_Items (quantity, price_at_return, return_id, product_id)
@@ -99,5 +110,5 @@ class FactoryReturnModel:
 
         except sqlite3.Error as e:
             self.conn.rollback()
-            print(f"Transaction failed: {e}")
+            logger.error("Transaction failed in add_return_transaction: %s", e, exc_info=True)
             return False, f"حدث خطأ أثناء حفظ البيانات: {e}"

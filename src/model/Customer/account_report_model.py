@@ -1,3 +1,6 @@
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class AccountReportModel:
     def __init__(self, customer_id, distributor, db_conn):

@@ -2,15 +2,10 @@ import os
 import sys
 import subprocess
 import time
-import traceback
-from tkinter import messagebox
 from datetime import datetime
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_RIGHT, TA_LEFT
 from reportlab.lib.pagesizes import letter
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.platypus import Paragraph
 from reportlab.lib.units import cm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
@@ -18,14 +13,18 @@ from reportlab.platypus import SimpleDocTemplate, Image, Spacer, Table, TableSty
 
 import arabic_reshaper
 from bidi.algorithm import get_display
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class SalesReportController:
     """
     Generates a PDF sales bill for a customer.
     This class is now simplified to accept a single dictionary of bill data.
     """
-    def __init__(self, bill_data):
+    def __init__(self, bill_data, notifier=None):
         self.bill_data = bill_data
+        self._notifier = notifier
         self.arabic_font_name = 'Arial'
         self.bold_arabic_font_name = "Arial-Bold"
         self.pagesize = letter
@@ -38,12 +37,16 @@ class SalesReportController:
             pdfmetrics.registerFont(TTFont(self.arabic_font_name, regular_path))
             bold_path = os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts", "arialbd.ttf")
             pdfmetrics.registerFont(TTFont(self.bold_arabic_font_name, bold_path))
-            print("Successfully registered Arial regular and bold fonts.")
+            logger.info("Successfully registered Arial regular and bold fonts.")
         except Exception as e:
-            print(f"Warning: Could not register system Arial fonts. Fallback to Helvetica. Error: {e}")
+            logger.warning(f"Could not register system Arial fonts. Fallback to Helvetica. Error: {e}")
             self.arabic_font_name = 'Helvetica'
             self.bold_arabic_font_name = 'Helvetica-Bold'
             
+    def _show_error(self, title, message):
+        if self._notifier and 'error' in self._notifier:
+            self._notifier['error'](title, message)
+
     def _reshape(self, text):
         """Helper method to reshape and apply bidi algorithm for display."""
         return get_display(arabic_reshaper.reshape(str(text)))
@@ -191,18 +194,21 @@ class SalesReportController:
         try:
             doc = SimpleDocTemplate(file_path, pagesize=self.pagesize, topMargin=1*cm, bottomMargin=1*cm, leftMargin=1*cm, rightMargin=1*cm)
             doc.build(elements)
-            print(f"PDF generated successfully at: {file_path}")
+            logger.info(f"PDF generated successfully at: {file_path}")
             self._print_pdf(file_path)
         except Exception as e:
-            messagebox.showerror("خطأ في إنشاء PDF", f"فشل إنشاء ملف PDF: {e}")
-            traceback.print_exc()
+            self._show_error("خطأ في إنشاء PDF", f"فشل إنشاء ملف PDF: {e}")
+            logger.error("Failed to create sales PDF: %s", e, exc_info=True)
 
     def _print_pdf(self, filename):
         """Sends the specified file to the default system printer."""
         time.sleep(0.5)
         try:
             if sys.platform == "win32":
-                os.startfile(filename, "print")
+                try:
+                    os.startfile(filename, "print")
+                except OSError:
+                    os.startfile(filename)
             elif sys.platform == "darwin":
                 # For macOS
                 subprocess.run(['lpr', filename], check=True)
@@ -210,6 +216,6 @@ class SalesReportController:
                 # For Linux
                 subprocess.run(['lpr', filename], check=True)
         except FileNotFoundError:
-            messagebox.showerror("خطأ في الطباعة", "الأمر 'lpr' غير موجود. هل نظام الطباعة مثبت؟")
+            self._show_error("خطأ في الطباعة", "الأمر 'lpr' غير موجود. هل نظام الطباعة مثبت؟")
         except Exception as e:
-            messagebox.showerror("خطأ في الطباعة", f"لا يمكن طباعة ملف PDF:\n{e}")
+            self._show_error("خطأ في الطباعة", f"لا يمكن طباعة ملف PDF:\n{e}")

@@ -1,4 +1,8 @@
 
+from logger import get_logger
+
+logger = get_logger(__name__)
+
 class CustomerAccountDetailsModel:
     def __init__(self, db_conn, customer_id, distributor):
         self.conn = db_conn
@@ -31,7 +35,7 @@ class CustomerAccountDetailsModel:
     def get_customer_transactions(self):
         distributor_id  = self.cursor.execute("SELECT distributor_id FROM Distributor WHERE name = ?", (self.distributor,)).fetchone()[0]
         params = (self.customer_id, distributor_id)
-        purchases_transactions  = self.cursor.execute("SELECT sales_bill_id, date, 'فاتورة شراء', total_amount FROM Customer_Sales_Bills  WHERE customer_id = ? AND distributor_id = ?", params).fetchall()
+        purchases_transactions  = self.cursor.execute("SELECT sales_bill_id, date, 'فاتورة بيع', total_amount FROM Customer_Sales_Bills  WHERE customer_id = ? AND distributor_id = ?", params).fetchall()
         pays_transactions = self.cursor.execute("SELECT pay_id, date, 'دفعة', amount_paid FROM Customer_Pays  WHERE customer_id = ? AND distributor_id = ?", params).fetchall()
         returns_transactions = self.cursor.execute("SELECT return_id, date, 'مرتجع', total_amount FROM Customer_Returns  WHERE customer_id = ? AND distributor_id = ?", params).fetchall()
         all_transactions = purchases_transactions  + pays_transactions + returns_transactions
@@ -56,6 +60,7 @@ class CustomerAccountDetailsModel:
             self.conn.commit()
             return True, None
         except Exception as e:
+            logger.error("Failed to update customer name: %s", e, exc_info=True)
             return False, str(e)
 
 

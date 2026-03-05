@@ -36,7 +36,7 @@ class InventoryDetailsModel:
                                             ON P.distributor_id = D.distributor_id
                                         WHERE 
                                             P.name LIKE ? and D.name = ?
-                                       """, ('%' + product_code + '%', distributor,)).fetchall()
+                                       """, ('%' + product_code.replace('%', '').replace('_', '') + '%', distributor,)).fetchall()
         return self.cursor.execute("""
                                        SELECT 
                                             name, 
@@ -46,5 +46,5 @@ class InventoryDetailsModel:
                                             Product 
                                         WHERE 
                                             name LIKE ? 
-                                       """, ('%' + product_code + '%',)).fetchall()
+                                       """, ('%' + product_code.replace('%', '').replace('_', '') + '%',)).fetchall()
 

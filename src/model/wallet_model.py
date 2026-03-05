@@ -1,4 +1,7 @@
 
+from logger import get_logger
+
+logger = get_logger(__name__)
 
 class WalletModel:
     def __init__(self, conn):
@@ -28,9 +31,11 @@ class WalletModel:
             return True, None
         
         except Exception as e:
+            logger.error("Failed to add wallet '%s': %s", wallet_name, e, exc_info=True)
             try:
                 self.conn.rollback()
             except Exception as e:
+                logger.error("Rollback also failed: %s", e, exc_info=True)
                 return False, e
             return False, e
 
@@ -42,9 +47,11 @@ class WalletModel:
             return True, None
         
         except Exception as e:
+            logger.error("Failed to delete wallet %s: %s", wallet_id, e, exc_info=True)
             try:
                 self.conn.rollback()
             except Exception as e:
+                logger.error("Rollback also failed: %s", e, exc_info=True)
                 return False, e
             return False, e
 
@@ -56,9 +63,11 @@ class WalletModel:
             return True, None
         
         except Exception as e:
+            logger.error("Failed to update wallet %s: %s", wallet_id, e, exc_info=True)
             try:
                 self.conn.rollback()
             except Exception as e:
+                logger.error("Rollback also failed: %s", e, exc_info=True)
                 return False, e
             return False, e
 

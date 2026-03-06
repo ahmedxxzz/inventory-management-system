@@ -1,0 +1,65 @@
+{% extends "core/base.html" %}
+{% block title %}الاشعارات{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="mb-0">سجل الإشعارات</h4>
+  <form method="post" action="{% url 'core:notification_mark_seen' %}">
+    {% csrf_token %}
+    <button class="btn btn-edit">تحديد الكل كمقروء</button>
+  </form>
+</div>
+
+{# ── Type filter ───────────────────────────────────────────── #}
+<div class="mb-3 d-flex flex-wrap gap-3 align-items-center">
+  <div class="btn-group" role="group">
+    <a href="{% url 'core:notification_list' %}{% if current_dist %}?dist={{ current_dist }}{% endif %}"
+       class="btn btn-sm {% if not current_type %}btn-warning{% else %}btn-outline-warning{% endif %}">الكل</a>
+    {% for value, label in type_choices %}
+    <a href="{% url 'core:notification_list' %}?type={{ value }}{% if current_dist %}&dist={{ current_dist }}{% endif %}"
+       class="btn btn-sm {% if current_type == value %}btn-warning{% else %}btn-outline-warning{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  {# ── Distributor filter ─────────────────────────────────── #}
+  <select class="form-select form-select-sm" style="width:auto;min-width:160px"
+          onchange="location.href=this.value">
+    <option value="{% url 'core:notification_list' %}{% if current_type %}?type={{ current_type }}{% endif %}"
+            {% if not current_dist %}selected{% endif %}>الجميع</option>
+    {% for d in distributors %}
+    <option value="{% url 'core:notification_list' %}?{% if current_type %}type={{ current_type }}&{% endif %}dist={{ d.pk }}"
+            {% if current_dist == d.pk|stringformat:"d" %}selected{% endif %}>{{ d.name }}</option>
+    {% endfor %}
+  </select>
+</div>
+
+{# ── Table ─────────────────────────────────────────────────── #}
+<div class="table-responsive">
+  <table class="table table-dark table-hover">
+    <thead>
+      <tr>
+        <th style="width:100px">الحالة</th>
+        <th>الإشعار</th>
+        <th style="width:160px">التاريخ والوقت</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for n in notifications %}
+      <tr {% if n.status == 'unseen' %}class="table-danger fw-bold"{% endif %}>
+        <td>
+          {% if n.status == 'unseen' %}
+          <span class="badge bg-danger">جديد</span>
+          {% else %}
+          <span class="badge bg-secondary">مقروء</span>
+          {% endif %}
+        </td>
+        <td>{{ n.message }}</td>
+        <td>{{ n.created_at }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="3" class="text-center text-muted">لا يوجد إشعارات</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

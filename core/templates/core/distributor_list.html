@@ -1,0 +1,81 @@
+{% extends "core/base.html" %}
+{% block title %}الموزعين{% endblock %}
+
+{% block content %}
+<h4 class="mb-4">إدارة الموزعين</h4>
+
+{# ── Add / Edit Form ──────────────────────────────────────── #}
+<div class="card mb-4">
+  <div class="card-header">إضافة / تعديل موزع</div>
+  <div class="card-body">
+    <form method="post" action="{% url 'core:distributor_add' %}" enctype="multipart/form-data" id="distForm">
+      {% csrf_token %}
+      <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label">اسم الموزع <span class="info-tip" data-bs-toggle="tooltip" title="اسم الموزع أو الوكيل"><i class="bi bi-exclamation-circle-fill"></i></span></label>
+          <input type="text" name="name" class="form-control" required id="distName" placeholder="مثل: موزع القاهرة">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">اللوجو (اختياري)</label>
+          <input type="file" name="logo" class="form-control" accept="image/*">
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+          <button type="submit" class="btn btn-add">اضافة</button>
+          <button type="button" class="btn btn-clear" onclick="resetForm()">تنظيف</button>
+        </div>
+      </div>
+      <input type="hidden" name="edit_pk" id="editPk" value="">
+    </form>
+  </div>
+</div>
+
+{# ── Table ─────────────────────────────────────────────────── #}
+<div class="table-responsive">
+  <table class="table table-dark table-striped table-hover">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>اسم الموزع</th>
+        <th>مسار اللوجو</th>
+        <th>إجراءات</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in distributors %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td>{{ d.name }}</td>
+        <td>{{ d.logo_path|default:"—" }}</td>
+        <td class="d-flex gap-1">
+          <button class="btn btn-sm btn-edit"
+                  onclick="editDist({{ d.pk }}, '{{ d.name }}')">تعديل</button>
+          <form method="post" action="{% url 'core:distributor_delete' d.pk %}"
+                onsubmit="return confirm('هل أنت متأكد من الحذف؟')">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-delete">حذف</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="text-center text-muted">لا يوجد موزعين</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function editDist(pk, name) {
+  document.getElementById('distName').value = name;
+  document.getElementById('editPk').value = pk;
+  const form = document.getElementById('distForm');
+  form.action = `/distributors/${pk}/edit/`;
+}
+function resetForm() {
+  document.getElementById('distForm').reset();
+  document.getElementById('editPk').value = '';
+  document.getElementById('distForm').action = "{% url 'core:distributor_add' %}";
+}
+</script>
+{% endblock %}

@@ -1,0 +1,13 @@
+Inventory_System_CTk_env/
+__pycache__/
+*.sqlite3
+*.db
+*.pyc
+*.code-workspace
+reports/
+test.py
+images/
+*.spec
+build/
+dist/
+*.log

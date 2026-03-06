@@ -3,6 +3,7 @@ from logger import get_logger
 
 logger = get_logger(__name__)
 
+
 class NotificationModel:
     def __init__(self, db_conn):
         self.conn = db_conn
@@ -19,7 +20,7 @@ class NotificationModel:
         """
         params = []
 
-        if distributor_name and distributor_name != 'الجميع':
+        if distributor_name and distributor_name != "الجميع":
             # This is a complex query to link notifications back to a distributor
             # We will filter for notification types that are related to distributors
             # ('late_payment' and 'low_stock')
@@ -30,20 +31,26 @@ class NotificationModel:
                 WHERE d.name = ?
             """
             params.append(distributor_name)
-        
+
         base_query += " ORDER BY n.notification_id DESC"
-        
+
         try:
             self.cursor.execute(base_query, params)
             return self.cursor.fetchall()
         except sqlite3.Error as e:
-            logger.error("Database error in get_notifications_by_distributor: %s", e, exc_info=True)
+            logger.error(
+                "Database error in get_notifications_by_distributor: %s",
+                e,
+                exc_info=True,
+            )
             return []
 
     def mark_all_as_seen(self):
         """Marks all 'unseen' notifications as 'seen'."""
         try:
-            self.cursor.execute("UPDATE Notifications SET status = 'seen' WHERE status = 'unseen'")
+            self.cursor.execute(
+                "UPDATE Notifications SET status = 'seen' WHERE status = 'unseen'"
+            )
             self.conn.commit()
             return self.cursor.rowcount > 0
         except sqlite3.Error as e:

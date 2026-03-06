@@ -5,6 +5,7 @@ from model.utils.edit_logger import log_edits
 
 logger = get_logger(__name__)
 
+
 class ShowDetailsPopupModel:
     def __init__(self, operation_id, db_conn):
         self.operation_id = operation_id
@@ -17,7 +18,7 @@ class ShowDetailsPopupModel:
 
     def get_buy_details(self):
         self.cursor.execute(
-            '''Select
+            """Select
                 P.name as product_code,
                 CSI.price_per_item ,
                 CSI.quantity ,
@@ -38,19 +39,23 @@ class ShowDetailsPopupModel:
                 WHERE 
                     CS.sales_bill_id= ?;
                 
-                ''', (self.operation_id,))
-        
+                """,
+            (self.operation_id,),
+        )
+
         return self.cursor.fetchall()
-    
+
     def get_pay_details(self):
-        self.cursor.execute("SELECT amount_paid, balance_before FROM Customer_Pays WHERE pay_id = ?", (self.operation_id,))
-        
+        self.cursor.execute(
+            "SELECT amount_paid, balance_before FROM Customer_Pays WHERE pay_id = ?",
+            (self.operation_id,),
+        )
+
         return self.cursor.fetchall()
-    
-    
+
     def get_return_details(self):
         self.cursor.execute(
-                '''Select
+            """Select
                         P.name as product_code,
                         CRI.quantity ,
                         CRI.price_at_return ,
@@ -67,7 +72,9 @@ class ShowDetailsPopupModel:
                     WHERE 
                         CR.return_id  = ?;
                     
-                    ''', (self.operation_id,))
+                    """,
+            (self.operation_id,),
+        )
         return self.cursor.fetchall()
 
     # =================================================================
@@ -86,9 +93,12 @@ class ShowDetailsPopupModel:
         if not row:
             return None
         header = {
-            'sales_bill_id': row[0], 'date': row[1],
-            'total_amount': row[2], 'is_paid': row[3],
-            'customer_id': row[4], 'distributor_id': row[5],
+            "sales_bill_id": row[0],
+            "date": row[1],
+            "total_amount": row[2],
+            "is_paid": row[3],
+            "customer_id": row[4],
+            "distributor_id": row[5],
         }
         cursor.execute(
             "SELECT csbi.bill_item_id, csbi.product_id, p.name, csbi.quantity, "
@@ -100,12 +110,17 @@ class ShowDetailsPopupModel:
         )
         items = []
         for item_row in cursor.fetchall():
-            items.append({
-                'bill_item_id': item_row[0], 'product_id': item_row[1],
-                'product_name': item_row[2], 'quantity': item_row[3],
-                'price': item_row[4], 'discount': item_row[5],
-            })
-        header['items'] = items
+            items.append(
+                {
+                    "bill_item_id": item_row[0],
+                    "product_id": item_row[1],
+                    "product_name": item_row[2],
+                    "quantity": item_row[3],
+                    "price": item_row[4],
+                    "discount": item_row[5],
+                }
+            )
+        header["items"] = items
         return header
 
     def get_full_payment(self):
@@ -123,9 +138,13 @@ class ShowDetailsPopupModel:
         if not row:
             return None
         return {
-            'pay_id': row[0], 'amount_paid': row[1], 'date': row[2],
-            'customer_id': row[3], 'distributor_id': row[4],
-            'wallet_id': row[5], 'wallet_name': row[6],
+            "pay_id": row[0],
+            "amount_paid": row[1],
+            "date": row[2],
+            "customer_id": row[3],
+            "distributor_id": row[4],
+            "wallet_id": row[5],
+            "wallet_name": row[6],
         }
 
     def get_full_return(self):
@@ -140,9 +159,12 @@ class ShowDetailsPopupModel:
         if not row:
             return None
         header = {
-            'return_id': row[0], 'date': row[1],
-            'total_amount': row[2], 'customer_id': row[3],
-            'distributor_id': row[4], 'reason': row[5],
+            "return_id": row[0],
+            "date": row[1],
+            "total_amount": row[2],
+            "customer_id": row[3],
+            "distributor_id": row[4],
+            "reason": row[5],
         }
         cursor.execute(
             "SELECT cri.return_item_id, cri.product_id, p.name, "
@@ -154,12 +176,16 @@ class ShowDetailsPopupModel:
         )
         items = []
         for item_row in cursor.fetchall():
-            items.append({
-                'return_item_id': item_row[0], 'product_id': item_row[1],
-                'product_name': item_row[2], 'quantity': item_row[3],
-                'price_at_return': item_row[4],
-            })
-        header['items'] = items
+            items.append(
+                {
+                    "return_item_id": item_row[0],
+                    "product_id": item_row[1],
+                    "product_name": item_row[2],
+                    "quantity": item_row[3],
+                    "price_at_return": item_row[4],
+                }
+            )
+        header["items"] = items
         return header
 
     # =================================================================
@@ -204,8 +230,12 @@ class ShowDetailsPopupModel:
 
         except Exception as e:
             self.conn.rollback()
-            logger.error("Failed to delete sales bill %s: %s",
-                         self.operation_id, e, exc_info=True)
+            logger.error(
+                "Failed to delete sales bill %s: %s",
+                self.operation_id,
+                e,
+                exc_info=True,
+            )
             return False, f"حدث خطأ أثناء الحذف: {e}"
 
     def delete_payment(self):
@@ -243,8 +273,12 @@ class ShowDetailsPopupModel:
 
         except Exception as e:
             self.conn.rollback()
-            logger.error("Failed to delete customer payment %s: %s",
-                         self.operation_id, e, exc_info=True)
+            logger.error(
+                "Failed to delete customer payment %s: %s",
+                self.operation_id,
+                e,
+                exc_info=True,
+            )
             return False, f"حدث خطأ أثناء الحذف: {e}"
 
     def delete_return(self):
@@ -285,8 +319,12 @@ class ShowDetailsPopupModel:
 
         except Exception as e:
             self.conn.rollback()
-            logger.error("Failed to delete customer return %s: %s",
-                         self.operation_id, e, exc_info=True)
+            logger.error(
+                "Failed to delete customer return %s: %s",
+                self.operation_id,
+                e,
+                exc_info=True,
+            )
             return False, f"حدث خطأ أثناء الحذف: {e}"
 
     # =================================================================
@@ -348,18 +386,27 @@ class ShowDetailsPopupModel:
             cascade_customer_balances(cursor, customer_id, distributor_id)
 
             # Audit log
-            log_edits(cursor, 'Customer_Pays', self.operation_id, [
-                ('amount_paid', old_amount, new_amount),
-                ('date', old_date, new_date),
-            ])
+            log_edits(
+                cursor,
+                "Customer_Pays",
+                self.operation_id,
+                [
+                    ("amount_paid", old_amount, new_amount),
+                    ("date", old_date, new_date),
+                ],
+            )
 
             self.conn.commit()
             return True, "تم تعديل الدفعة بنجاح"
 
         except Exception as e:
             self.conn.rollback()
-            logger.error("Failed to edit customer payment %s: %s",
-                         self.operation_id, e, exc_info=True)
+            logger.error(
+                "Failed to edit customer payment %s: %s",
+                self.operation_id,
+                e,
+                exc_info=True,
+            )
             return False, f"حدث خطأ أثناء التعديل: {e}"
 
     def edit_sales_bill(self, updated_data):
@@ -400,8 +447,12 @@ class ShowDetailsPopupModel:
                 "UPDATE Customer_Sales_Bills "
                 "SET date = ?, total_amount = ?, is_paid = ? "
                 "WHERE sales_bill_id = ?",
-                (updated_data['date'], updated_data['total_amount'],
-                 updated_data['is_paid'], self.operation_id),
+                (
+                    updated_data["date"],
+                    updated_data["total_amount"],
+                    updated_data["is_paid"],
+                    self.operation_id,
+                ),
             )
 
             # Delete old items, insert new
@@ -410,15 +461,20 @@ class ShowDetailsPopupModel:
                 (self.operation_id,),
             )
             new_product_ids = set()
-            for item in updated_data['items']:
+            for item in updated_data["items"]:
                 cursor.execute(
                     "INSERT INTO Customer_Sales_Bill_Items "
                     "(quantity, price_per_item, discount_per_item, product_id, sales_bill_id) "
                     "VALUES (?, ?, ?, ?, ?)",
-                    (item['quantity'], item['price'], item['discount'],
-                     item['product_id'], self.operation_id),
+                    (
+                        item["quantity"],
+                        item["price"],
+                        item["discount"],
+                        item["product_id"],
+                        self.operation_id,
+                    ),
                 )
-                new_product_ids.add(item['product_id'])
+                new_product_ids.add(item["product_id"])
 
             # Cascade & recalculate
             cascade_customer_balances(cursor, customer_id, distributor_id)
@@ -441,19 +497,25 @@ class ShowDetailsPopupModel:
                     )
 
             # Audit log
-            log_edits(cursor, 'Customer_Sales_Bills', self.operation_id, [
-                ('date', old_date, updated_data['date']),
-                ('total_amount', old_total, updated_data['total_amount']),
-                ('is_paid', old_is_paid, updated_data['is_paid']),
-            ])
+            log_edits(
+                cursor,
+                "Customer_Sales_Bills",
+                self.operation_id,
+                [
+                    ("date", old_date, updated_data["date"]),
+                    ("total_amount", old_total, updated_data["total_amount"]),
+                    ("is_paid", old_is_paid, updated_data["is_paid"]),
+                ],
+            )
 
             self.conn.commit()
             return True, "تم تعديل الفاتورة بنجاح"
 
         except Exception as e:
             self.conn.rollback()
-            logger.error("Failed to edit sales bill %s: %s",
-                         self.operation_id, e, exc_info=True)
+            logger.error(
+                "Failed to edit sales bill %s: %s", self.operation_id, e, exc_info=True
+            )
             return False, f"حدث خطأ أثناء التعديل: {e}"
 
     def edit_return(self, updated_data):
@@ -492,8 +554,12 @@ class ShowDetailsPopupModel:
             cursor.execute(
                 "UPDATE Customer_Returns SET date = ?, total_amount = ?, reason = ? "
                 "WHERE return_id = ?",
-                (updated_data['date'], updated_data['total_amount'],
-                 updated_data['reason'], self.operation_id),
+                (
+                    updated_data["date"],
+                    updated_data["total_amount"],
+                    updated_data["reason"],
+                    self.operation_id,
+                ),
             )
 
             # Delete old items, insert new
@@ -502,15 +568,19 @@ class ShowDetailsPopupModel:
                 (self.operation_id,),
             )
             new_product_ids = set()
-            for item in updated_data['items']:
+            for item in updated_data["items"]:
                 cursor.execute(
                     "INSERT INTO Customer_Return_Items "
                     "(quantity, price_at_return, return_id, product_id) "
                     "VALUES (?, ?, ?, ?)",
-                    (item['quantity'], item['price_at_return'],
-                     self.operation_id, item['product_id']),
+                    (
+                        item["quantity"],
+                        item["price_at_return"],
+                        self.operation_id,
+                        item["product_id"],
+                    ),
                 )
-                new_product_ids.add(item['product_id'])
+                new_product_ids.add(item["product_id"])
 
             # Cascade & recalculate
             cascade_customer_balances(cursor, customer_id, distributor_id)
@@ -533,17 +603,26 @@ class ShowDetailsPopupModel:
                     )
 
             # Audit log
-            log_edits(cursor, 'Customer_Returns', self.operation_id, [
-                ('date', old_date, updated_data['date']),
-                ('total_amount', old_total, updated_data['total_amount']),
-                ('reason', old_reason, updated_data['reason']),
-            ])
+            log_edits(
+                cursor,
+                "Customer_Returns",
+                self.operation_id,
+                [
+                    ("date", old_date, updated_data["date"]),
+                    ("total_amount", old_total, updated_data["total_amount"]),
+                    ("reason", old_reason, updated_data["reason"]),
+                ],
+            )
 
             self.conn.commit()
             return True, "تم تعديل المرتجع بنجاح"
 
         except Exception as e:
             self.conn.rollback()
-            logger.error("Failed to edit customer return %s: %s",
-                         self.operation_id, e, exc_info=True)
+            logger.error(
+                "Failed to edit customer return %s: %s",
+                self.operation_id,
+                e,
+                exc_info=True,
+            )
             return False, f"حدث خطأ أثناء التعديل: {e}"

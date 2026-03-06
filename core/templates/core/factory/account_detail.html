@@ -1,0 +1,88 @@
+{% extends "core/base.html" %}
+{% block title %}حساب المصنع — {{ factory.name }}{% endblock %}
+
+{% block content %}
+{# ── Factory Header ────────────────────────────────────────── #}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="mb-1">{{ factory.name }}</h4>
+    <span class="text-muted">الرصيد: <strong class="text-warning">{{ factory.current_balance }}</strong> |
+    القطع: <strong class="text-info">{{ factory.current_quantity }}</strong></span>
+  </div>
+  <div class="d-flex gap-2">
+    {# Edit Name #}
+    <a href="{% url 'core:factory_statement_pdf' factory.pk %}"
+       class="btn btn-sm btn-warning" target="_blank">كشف حساب PDF</a>
+    <button class="btn btn-sm btn-edit" data-bs-toggle="modal" data-bs-target="#editNameModal">تعديل الاسم</button>
+    <a href="{% url 'core:factory_module' %}?tab=accounts" class="btn btn-sm btn-outline-light">رجوع</a>
+  </div>
+</div>
+
+{# ── Transaction History ───────────────────────────────────── #}
+<div class="table-responsive">
+  <table class="table table-dark table-striped table-hover">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>النوع</th>
+        <th>التاريخ</th>
+        <th>المبلغ</th>
+        <th>الرصيد قبل</th>
+        <th>الرصيد بعد</th>
+        <th>الكمية</th>
+        <th>إجراءات</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in transactions %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td>
+          {% if t.type_key == 'purchase' %}<span class="badge bg-primary">{{ t.type }}</span>
+          {% elif t.type_key == 'payment' %}<span class="badge bg-success">{{ t.type }}</span>
+          {% else %}<span class="badge bg-warning text-dark">{{ t.type }}</span>{% endif %}
+        </td>
+        <td>{{ t.date }}</td>
+        <td>{{ t.amount }}</td>
+        <td>{{ t.balance_before }}</td>
+        <td>{{ t.balance_after }}</td>
+        <td>{{ t.quantity }}</td>
+        <td class="d-flex gap-1">
+          <a href="{% url 'core:factory_transaction_detail' t.type_key t.id %}"
+             class="btn btn-sm btn-outline-light">عرض</a>
+          <form method="post" action="{% url 'core:factory_transaction_delete' t.type_key t.id %}"
+                onsubmit="return confirm('هل أنت متأكد من الحذف؟')">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-delete">حذف</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" class="text-center text-muted">لا يوجد عمليات</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{# ── Edit Name Modal ───────────────────────────────────────── #}
+<div class="modal fade" id="editNameModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content bg-dark text-light">
+      <form method="post" action="{% url 'core:factory_edit_name' factory.pk %}">
+        {% csrf_token %}
+        <div class="modal-header border-secondary">
+          <h5 class="modal-title">تعديل اسم المصنع</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="text" name="name" class="form-control" value="{{ factory.name }}" required>
+        </div>
+        <div class="modal-footer border-secondary">
+          <button type="submit" class="btn btn-edit">حفظ</button>
+          <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

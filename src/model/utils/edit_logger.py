@@ -21,8 +21,14 @@ def log_edit(cursor, table_name, record_id, field_name, old_value, new_value):
     cursor.execute(
         "INSERT INTO Edit_Log (table_name, record_id, field_name, old_value, new_value, edit_date) "
         "VALUES (?, ?, ?, ?, ?, ?)",
-        (table_name, record_id, field_name, str(old_value), str(new_value),
-         datetime.now().strftime('%Y-%m-%d %H:%M:%S')),
+        (
+            table_name,
+            record_id,
+            field_name,
+            str(old_value),
+            str(new_value),
+            datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        ),
     )
 
 
@@ -36,11 +42,18 @@ def log_edits(cursor, table_name, record_id, changes):
         changes: A list of ``(field_name, old_value, new_value)`` tuples.
                  Only fields where ``old_value != new_value`` are logged.
     """
-    edit_date = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    edit_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     for field_name, old_value, new_value in changes:
         if str(old_value) != str(new_value):
             cursor.execute(
                 "INSERT INTO Edit_Log (table_name, record_id, field_name, old_value, new_value, edit_date) "
                 "VALUES (?, ?, ?, ?, ?, ?)",
-                (table_name, record_id, field_name, str(old_value), str(new_value), edit_date),
+                (
+                    table_name,
+                    record_id,
+                    field_name,
+                    str(old_value),
+                    str(new_value),
+                    edit_date,
+                ),
             )

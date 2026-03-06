@@ -1,0 +1,65 @@
+{% extends "core/base.html" %}
+{% block title %}الرئيسية — نظام إدارة المخزون{% endblock %}
+
+{% block content %}
+<h4 class="mb-4"><i class="bi bi-house-door-fill text-warning"></i> مرحباً بك في نظام إدارة المخزون</h4>
+
+{% if unseen_notification_count %}
+<div class="alert alert-warning">
+  لديك <strong>{{ unseen_notification_count }}</strong> إشعار جديد —
+  <a href="{% url 'core:notification_list' %}" class="alert-link">عرض الإشعارات</a>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  {# Quick-access cards for each distributor #}
+  {% for dist in distributors %}
+  <div class="col-md-4 col-lg-3">
+    <div class="card h-100 text-center">
+      <div class="card-body">
+        <h5 class="card-title text-warning">{{ dist.name }}</h5>
+        <div class="d-grid gap-2">
+          <a href="{% url 'core:customer_module' dist.pk %}?tab=sales" class="btn btn-sm btn-accent">
+            <i class="bi bi-receipt"></i> فاتورة بيع
+          </a>
+          <a href="{% url 'core:customer_module' dist.pk %}?tab=accounts" class="btn btn-sm btn-outline-light">
+            <i class="bi bi-journal-text"></i> حسابات المكاتب
+          </a>
+          <a href="{% url 'core:inventory_module' %}?tab={{ dist.pk }}" class="btn btn-sm btn-outline-light">
+            <i class="bi bi-box-seam"></i> المخزن
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <p class="text-muted">لا يوجد موزعين بعد. <a href="{% url 'core:distributor_list' %}">أضف موزع</a></p>
+  </div>
+  {% endfor %}
+</div>
+
+{# Quick links row #}
+<div class="row g-3 mt-4">
+  <div class="col-md-3">
+    <a href="{% url 'core:factory_module' %}?tab=purchase" class="btn btn-accent w-100 py-3">
+      <i class="bi bi-cart-plus"></i> فاتورة شراء (مصنع)
+    </a>
+  </div>
+  <div class="col-md-3">
+    <a href="{% url 'core:factory_module' %}?tab=accounts" class="btn btn-outline-light w-100 py-3">
+      <i class="bi bi-journal-text"></i> حسابات المصانع
+    </a>
+  </div>
+  <div class="col-md-3">
+    <a href="{% url 'core:wallet_list' %}" class="btn btn-outline-warning w-100 py-3">
+      <i class="bi bi-wallet2"></i> الخزنة
+    </a>
+  </div>
+  <div class="col-md-3">
+    <a href="{% url 'core:inventory_module' %}?tab=dashboard" class="btn btn-outline-info w-100 py-3">
+      <i class="bi bi-speedometer2"></i> لوحة المخزن
+    </a>
+  </div>
+</div>
+{% endblock %}

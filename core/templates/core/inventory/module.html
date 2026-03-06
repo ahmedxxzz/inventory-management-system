@@ -1,0 +1,37 @@
+{% extends "core/base.html" %}
+{% block title %}المخزن — نظام إدارة المخزون{% endblock %}
+
+{% block content %}
+<h4 class="mb-4"><i class="bi bi-box-seam-fill text-warning"></i> المخزن</h4>
+
+{# ── Tab Navigation ────────────────────────────────────────── #}
+<ul class="nav nav-pills mb-4 gap-2 flex-wrap">
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'all' %}active{% endif %}"
+       href="{% url 'core:inventory_module' %}?tab=all">
+      <i class="bi bi-grid-3x3-gap"></i> الكل
+    </a>
+  </li>
+  {% for d in distributors %}
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == d.pk|stringformat:'d' %}active{% endif %}"
+       href="{% url 'core:inventory_module' %}?tab={{ d.pk }}">
+      {{ d.name }}
+    </a>
+  </li>
+  {% endfor %}
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'dashboard' %}active{% endif %}"
+       href="{% url 'core:inventory_module' %}?tab=dashboard">
+      <i class="bi bi-speedometer2"></i> لوحة التحكم
+    </a>
+  </li>
+</ul>
+
+{# ── Tab Content ───────────────────────────────────────────── #}
+{% if active_tab == 'dashboard' %}
+  {% include "core/inventory/_tab_dashboard.html" %}
+{% else %}
+  {% include "core/inventory/_tab_details.html" %}
+{% endif %}
+{% endblock %}

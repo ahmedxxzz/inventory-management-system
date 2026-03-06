@@ -1,0 +1,78 @@
+{# Factory accounts tab partial — included by module.html #}
+
+{# ── Search + Add Form ─────────────────────────────────────── #}
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <form method="get" action="{% url 'core:factory_module' %}">
+          <input type="hidden" name="tab" value="accounts">
+          <div class="input-group">
+            <input type="text" name="q" class="form-control" placeholder="بحث..." value="{{ q }}">
+            <button class="btn btn-accent" type="submit"><i class="bi bi-search"></i></button>
+          </div>
+        </form>
+      </div>
+      <div class="col-md-8">
+        <form method="post" action="{% url 'core:factory_account_add' %}" class="row g-2 align-items-end">
+          {% csrf_token %}
+          <div class="col-auto">
+            <input type="text" name="name" class="form-control" placeholder="اسم المصنع" required
+                   data-bs-toggle="tooltip" title="اسم المصنع الجديد المراد إضافته">
+          </div>
+          <div class="col-auto">
+            <input type="number" step="0.01" name="balance" class="form-control" placeholder="المبلغ المستحق" value="0"
+                   data-bs-toggle="tooltip" title="الرصيد المستحق على المصنع عند الإضافة">
+          </div>
+          <div class="col-auto">
+            <input type="number" name="quantity" class="form-control" placeholder="كمية القطع" value="0"
+                   data-bs-toggle="tooltip" title="إجمالي القطع الحالية المسجلة للمصنع">
+          </div>
+          <div class="col-auto">
+            <button type="submit" class="btn btn-add"><i class="bi bi-plus-lg"></i> إضافة مصنع</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Table ─────────────────────────────────────────────────── #}
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>اسم المصنع</th>
+            <th>المبلغ المستحق</th>
+            <th>كمية القطع</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in factories %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            <td>
+              <a href="{% url 'core:factory_account_detail' f.pk %}" class="text-decoration-none" style="color: var(--accent);">
+                {{ f.name }}
+              </a>
+            </td>
+            <td>{{ f.current_balance }}</td>
+            <td>{{ f.current_quantity }}</td>
+            <td>
+              <a href="{% url 'core:factory_account_detail' f.pk %}" class="btn btn-sm btn-edit">
+                <i class="bi bi-eye"></i> عرض
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-center py-4" style="color: var(--text-muted);">لا يوجد مصانع</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

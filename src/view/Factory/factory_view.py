@@ -1,6 +1,7 @@
 import customtkinter as ctk
 from tkinter import messagebox
 
+
 class FactoryView(ctk.CTkFrame):
     def __init__(self, root):
         """create the factory main frame and adding navigation buttons
@@ -8,58 +9,74 @@ class FactoryView(ctk.CTkFrame):
         Args:
             root (ctk.CTk): this is the root window of the application but contains the side bar frame
         """
-        super().__init__(root,)
-        self.pack(fill='both', expand=True)
+        super().__init__(
+            root,
+        )
+        self.pack(fill="both", expand=True)
         self.buttons = []
         self.Frames = []
         self.create_options_buttons()
 
-
     def create_options_buttons(self):
-        options_frame = ctk.CTkFrame(self, width=200, corner_radius=5,height=30)
-        options_frame.pack(side='top', padx=10)
-        options = ['فاتورة', 'دفعة', 'مرتجع', 'حسابات المصانع']
+        options_frame = ctk.CTkFrame(self, width=200, corner_radius=5, height=30)
+        options_frame.pack(side="top", padx=10)
+        options = ["فاتورة", "دفعة", "مرتجع", "حسابات المصانع"]
         for option in options:
-            button = ctk.CTkButton(options_frame, text=option,  font=("Arial", 16, "bold"), width=200, height=40)
-            button.pack(side= 'left',padx=10)
+            button = ctk.CTkButton(
+                options_frame,
+                text=option,
+                font=("Arial", 16, "bold"),
+                width=200,
+                height=40,
+            )
+            button.pack(side="left", padx=10)
             self.buttons.append(button)
 
-
     def create_password_popup(self):
-        popup = ctk.CTkToplevel(self.master, )
+        popup = ctk.CTkToplevel(
+            self.master,
+        )
         popup.grab_set()
-        popup.geometry(f'+900+450')
-        
+        popup.geometry(f"+900+450")
+
         self.password = None
-        
-        ctk.CTkLabel(popup, text='ادخل كلمة المرور', font=("Arial", 14)).pack(pady=10, padx=20)
-        entry = ctk.CTkEntry(popup, show='*')
+
+        ctk.CTkLabel(popup, text="ادخل كلمة المرور", font=("Arial", 14)).pack(
+            pady=10, padx=20
+        )
+        entry = ctk.CTkEntry(popup, show="*")
         entry.pack(pady=10, padx=20)
-        
+
         button_frame = ctk.CTkFrame(popup, fg_color="transparent")
         button_frame.pack(pady=10)
-        
-        ok_btn = ctk.CTkButton(button_frame, text="موافق", command=lambda ent= entry, popup=popup: self.pop_on_ok(popup=popup, entry=ent) )
+
+        ok_btn = ctk.CTkButton(
+            button_frame,
+            text="موافق",
+            command=lambda ent=entry, popup=popup: self.pop_on_ok(
+                popup=popup, entry=ent
+            ),
+        )
         ok_btn.pack(side="left", padx=10)
-        cnl_btn =ctk.CTkButton(button_frame, text="إلغاء", command=lambda : popup.destroy())
+        cnl_btn = ctk.CTkButton(
+            button_frame, text="إلغاء", command=lambda: popup.destroy()
+        )
         cnl_btn.pack(side="left", padx=10)
-        
-        popup.bind('<Return>', lambda event: ok_btn.invoke())
+
+        popup.bind("<Return>", lambda event: ok_btn.invoke())
         popup.bind("<Escape>", lambda event: cnl_btn.invoke())
         popup.after(4, entry.focus_set)
-        
+
         # block the code untill the popup is destroyed # i used it to change the password before return it .
         self.master.wait_window(popup)
         return self.password
-        
+
     def pop_on_ok(self, popup, entry):
-        self.password =entry.get()
+        self.password = entry.get()
         popup.destroy()
-        
 
     def message(self, mstype, info_text, text):
         if mstype == "yes_no":
             return messagebox.askyesno(info_text, text)
         elif mstype == "showinfo":
             messagebox.showinfo(info_text, text)
-

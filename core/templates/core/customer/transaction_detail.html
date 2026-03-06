@@ -1,0 +1,137 @@
+{% extends "core/base.html" %}
+{% block title %}تفاصيل العملية — عميل{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="mb-0">
+    تفاصيل
+    {% if txn_type == 'sales' %}فاتورة المبيعات{% elif txn_type == 'payment' %}الدفعة{% else %}المرتجع{% endif %}
+    #{{ txn.pk }}
+  </h4>
+  <div class="d-flex gap-2">
+    {% if txn_type == 'sales' %}
+    <a href="{% url 'core:customer_sales_pdf' txn.pk %}" class="btn btn-sm btn-warning" target="_blank">طباعة PDF</a>
+    {% elif txn_type == 'payment' %}
+    <a href="{% url 'core:customer_payment_pdf' txn.pk %}" class="btn btn-sm btn-warning" target="_blank">طباعة PDF</a>
+    {% elif txn_type == 'return' %}
+    <a href="{% url 'core:customer_return_pdf' txn.pk %}" class="btn btn-sm btn-warning" target="_blank">طباعة PDF</a>
+    {% endif %}
+    <a href="javascript:history.back()" class="btn btn-sm btn-outline-light">رجوع</a>
+  </div>
+</div>
+
+{# ── Transaction Info ──────────────────────────────────────── #}
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-3">
+        <strong>التاريخ:</strong> {{ txn.date }}
+      </div>
+      <div class="col-md-3">
+        <strong>العميل:</strong> {{ txn.customer.name }}
+      </div>
+      {% if txn_type == 'sales' %}
+      <div class="col-md-3">
+        <strong>المبلغ:</strong> {{ txn.total_amount }}
+      </div>
+      <div class="col-md-3">
+        <strong>حالة الدفع:</strong>
+        {% if txn.is_paid %}<span class="badge bg-success">مدفوعة</span>
+        {% else %}<span class="badge bg-danger">آجل</span>{% endif %}
+      </div>
+      {% elif txn_type == 'payment' %}
+      <div class="col-md-3">
+        <strong>المبلغ المحصل:</strong> {{ txn.amount_paid }}
+      </div>
+      <div class="col-md-3">
+        <strong>الخزنة:</strong> {{ txn.wallet.name }}
+      </div>
+      {% elif txn_type == 'return' %}
+      <div class="col-md-3">
+        <strong>المبلغ:</strong> {{ txn.total_amount }}
+      </div>
+      <div class="col-md-3">
+        <strong>السبب:</strong> {{ txn.reason|default:"—" }}
+      </div>
+      {% endif %}
+    </div>
+    <div class="row g-3 mt-1">
+      <div class="col-md-3">
+        <strong>الرصيد قبل:</strong> {{ txn.balance_before }}
+      </div>
+      <div class="col-md-3">
+        <strong>الرصيد بعد:</strong> {{ txn.balance_after }}
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Items (sales / return) ───────────────────────────────── #}
+{% if items %}
+<div class="card mb-4">
+  <div class="card-header">الأصناف</div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-dark table-striped mb-0">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>المنتج</th>
+            <th>الكمية</th>
+            <th>السعر</th>
+            <th>الإجمالي</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            <td>{{ item.product.name }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>{{ item.price_per_item }}</td>
+            <td>{{ item.quantity }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{# ── Edit Form ─────────────────────────────────────────────── #}
+<div class="card">
+  <div class="card-header">تعديل العملية</div>
+  <div class="card-body">
+    <form method="post" action="{% url 'core:customer_transaction_edit' txn_type txn.pk %}">
+      {% csrf_token %}
+      <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label">التاريخ</label>
+          <input type="date" name="date" class="form-control" value="{{ txn.date|date:'Y-m-d' }}">
+        </div>
+
+        {% if txn_type == 'sales' %}
+        <div class="col-md-3">
+          <label class="form-label">حالة الدفع</label>
+          <div class="form-check form-switch mt-2">
+            <input class="form-check-input" type="checkbox" name="is_paid" value="1"
+                   {% if txn.is_paid %}checked{% endif %}>
+            <label class="form-check-label">مدفوعة (نقدي)</label>
+          </div>
+        </div>
+        {% elif txn_type == 'payment' %}
+        <div class="col-md-3">
+          <label class="form-label">المبلغ</label>
+          <input type="number" step="0.01" name="amount" class="form-control" value="{{ txn.amount_paid }}">
+        </div>
+        {% endif %}
+
+        <div class="col-md-3">
+          <button type="submit" class="btn btn-edit">حفظ التعديل</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

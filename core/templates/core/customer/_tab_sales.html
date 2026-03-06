@@ -1,0 +1,206 @@
+{# Customer sales tab partial — included by module.html #}
+<style>.bill-total { font-size: 1.4rem; color: var(--accent); font-weight: 700; }</style>
+
+<form method="post" action="{% url 'core:customer_save_sales' distributor.pk %}" id="salesForm">
+  {% csrf_token %}
+  <div class="row g-4">
+    {# ── Left Column: Form Inputs ───────────────────────────── #}
+    <div class="col-lg-5">
+      <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-receipt"></i> بيانات الفاتورة</div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label">المكتب / العميل</label>
+            <select name="customer_id" class="form-select" required>
+              <option value="">اختر عميل</option>
+              {% for c in customers %}
+              <option value="{{ c.pk }}">{{ c.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">التاريخ</label>
+            <input type="date" name="date" class="form-control" id="salesDate">
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label">خصم (%) <span class="info-tip" data-bs-toggle="tooltip" title="نسبة خصم تُطبق على سعر كل قطعة. مثال: سعر 100 وخصم 5% = خصم 5 جنيه من كل قطعة"><i class="bi bi-exclamation-circle-fill"></i></span></label>
+              <input type="number" step="0.01" class="form-control" id="discountPct" value="0" placeholder="مثال: 5">
+            </div>
+            <div class="col-6">
+              <label class="form-label">خصم (قيمة/وحدة) <span class="info-tip" data-bs-toggle="tooltip" title="قيمة خصم ثابتة تُخصم من سعر كل قطعة. مثال: سعر 100 وخصم 10 = صافي 90 للقطعة. لا يُجمع مع خصم النسبة"><i class="bi bi-exclamation-circle-fill"></i></span></label>
+              <input type="number" step="0.01" class="form-control" id="discountVal" value="0" placeholder="مثال: 10">
+            </div>
+          </div>
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" id="isPaid" name="is_paid" value="1">
+            <label class="form-check-label" for="isPaid">مدفوعة (نقدي)</label>
+          </div>
+        </div>
+      </div>
+
+      {# Add Item #}
+      <div class="card">
+        <div class="card-header"><i class="bi bi-plus-circle"></i> إضافة صنف</div>
+        <div class="card-body">
+          <div class="mb-2">
+            <label class="form-label">اسم المنتج <span class="info-tip" data-bs-toggle="tooltip" title="اسم المنتج المراد بيعه للعميل"><i class="bi bi-exclamation-circle-fill"></i></span></label>
+            <input type="text" class="form-control" id="salesItemProduct" autocomplete="off"
+                   list="salesProductSuggestions" placeholder="ابدأ بكتابة اسم المنتج للبحث">
+            <datalist id="salesProductSuggestions"></datalist>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col">
+              <label class="form-label">سعر الوحدة <span class="info-tip" data-bs-toggle="tooltip" title="سعر بيع القطعة الواحدة قبل الخصم"><i class="bi bi-exclamation-circle-fill"></i></span></label>
+              <input type="number" step="0.01" class="form-control" id="salesItemPrice" placeholder="سعر القطعة">
+            </div>
+            <div class="col">
+              <label class="form-label">الكمية <span class="info-tip" data-bs-toggle="tooltip" title="عدد القطع المباعة من هذا الصنف"><i class="bi bi-exclamation-circle-fill"></i></span></label>
+              <input type="number" class="form-control" id="salesItemQty" min="1" value="1" placeholder="عدد القطع">
+            </div>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-accent" onclick="salesAddItem()">
+              <i class="bi bi-plus-lg"></i> إضافة الصنف
+            </button>
+            <button type="button" class="btn btn-outline-danger" onclick="salesRemoveSelected()">
+              <i class="bi bi-trash"></i> حذف المحدد
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# ── Right Column: Items Table ──────────────────────────── #}
+    <div class="col-lg-7">
+      <div class="card">
+        <div class="card-header"><i class="bi bi-table"></i> الفاتورة</div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-dark table-striped mb-0">
+              <thead>
+                <tr>
+                  <th><input type="checkbox" id="salesSelectAll"></th>
+                  <th>#</th>
+                  <th>الصنف</th>
+                  <th>الكمية</th>
+                  <th>السعر</th>
+                  <th>الإجمالي</th>
+                </tr>
+              </thead>
+              <tbody id="salesItemsBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card-footer d-flex justify-content-between align-items-center">
+          <span class="bill-total">الإجمالي: <span id="salesTotalDisplay">0.00</span></span>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-accent btn-lg">
+              <i class="bi bi-save"></i> حفظ الفاتورة
+            </button>
+            <button type="button" class="btn btn-outline-danger" onclick="salesClear()">إلغاء</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <input type="hidden" name="items" id="salesItemsJson" value="[]">
+</form>
+
+<script>
+const salesItems = [];
+document.getElementById('salesDate').valueAsDate = new Date();
+
+// Product search with auto-fill
+let salesSearchTimeout;
+let salesSearchResults = [];
+const salesProductInput = document.getElementById('salesItemProduct');
+salesProductInput.addEventListener('input', function() {
+  clearTimeout(salesSearchTimeout);
+  const q = this.value.trim();
+  if (q.length < 2) { salesSearchResults = []; return; }
+  salesSearchTimeout = setTimeout(() => {
+    fetch(`{% url 'core:api_product_search' %}?q=${encodeURIComponent(q)}&distributor_id={{ distributor.pk }}`)
+      .then(r => r.json())
+      .then(data => {
+        salesSearchResults = data;
+        const dl = document.getElementById('salesProductSuggestions');
+        dl.innerHTML = '';
+        data.forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p.name;
+          dl.appendChild(opt);
+        });
+      });
+  }, 300);
+});
+
+salesProductInput.addEventListener('change', function() {
+  const name = this.value.trim();
+  const match = salesSearchResults.find(p => p.name === name);
+  if (match && match.selling_price) {
+    document.getElementById('salesItemPrice').value = match.selling_price.toFixed(2);
+  }
+});
+
+function salesAddItem() {
+  const customerSel = document.querySelector('select[name="customer_id"]');
+  if (!customerSel.value) { alert('يرجى اختيار العميل أولاً'); customerSel.focus(); return; }
+  const name = document.getElementById('salesItemProduct').value.trim();
+  const qty = parseInt(document.getElementById('salesItemQty').value) || 0;
+  const price = parseFloat(document.getElementById('salesItemPrice').value) || 0;
+  if (!name || qty <= 0 || price <= 0) { alert('يرجى ملء بيانات الصنف'); return; }
+  salesItems.push({ product_name: name, quantity: qty, price: price });
+  salesRenderTable();
+  customerSel.disabled = true;
+  document.getElementById('salesItemProduct').value = '';
+  document.getElementById('salesItemQty').value = '1';
+  document.getElementById('salesItemPrice').value = '';
+}
+
+function salesRemoveSelected() {
+  const checks = document.querySelectorAll('#salesItemsBody .row-check:checked');
+  Array.from(checks).map(c => parseInt(c.dataset.idx)).sort((a,b) => b-a).forEach(i => salesItems.splice(i,1));
+  salesRenderTable();
+  if (salesItems.length === 0) document.querySelector('select[name="customer_id"]').disabled = false;
+}
+
+function salesRenderTable() {
+  const tbody = document.getElementById('salesItemsBody');
+  const discPct = parseFloat(document.getElementById('discountPct').value) || 0;
+  const discVal = parseFloat(document.getElementById('discountVal').value) || 0;
+  tbody.innerHTML = '';
+  let total = 0;
+  salesItems.forEach((item, idx) => {
+    let unitPrice = item.price - discVal;
+    unitPrice = unitPrice * (1 - discPct / 100);
+    const lineTotal = item.quantity * unitPrice;
+    total += lineTotal;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><input type="checkbox" class="row-check" data-idx="${idx}"></td>
+      <td>${idx+1}</td><td>${item.product_name}</td><td>${item.quantity}</td>
+      <td>${item.price.toFixed(2)}</td><td>${lineTotal.toFixed(2)}</td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('salesTotalDisplay').textContent = total.toFixed(2);
+  document.getElementById('salesItemsJson').value = JSON.stringify(salesItems);
+}
+
+document.getElementById('discountPct').addEventListener('input', salesRenderTable);
+document.getElementById('discountVal').addEventListener('input', salesRenderTable);
+document.getElementById('salesSelectAll').addEventListener('change', function() {
+  document.querySelectorAll('#salesItemsBody .row-check').forEach(c => c.checked = this.checked);
+});
+
+function salesClear() {
+  if (confirm('إلغاء الفاتورة؟')) {
+    salesItems.length = 0;
+    salesRenderTable();
+    document.querySelector('select[name="customer_id"]').disabled = false;
+  }
+}
+// Re-enable customer select on submit so its value is sent
+document.getElementById('salesForm').addEventListener('submit', function() {
+  document.querySelector('select[name="customer_id"]').disabled = false;
+});
+</script>

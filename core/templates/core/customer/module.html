@@ -1,0 +1,48 @@
+{% extends "core/base.html" %}
+{% block title %}المكاتب — {{ distributor.name }}{% endblock %}
+
+{% block content %}
+<h4 class="mb-4">
+  <i class="bi bi-people-fill text-warning"></i>
+  المكاتب <small class="text-muted">({{ distributor.name }})</small>
+</h4>
+
+{# ── Tab Navigation ────────────────────────────────────────── #}
+<ul class="nav nav-pills mb-4 gap-2">
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'sales' %}active{% endif %}"
+       href="{% url 'core:customer_module' distributor.pk %}?tab=sales">
+      <i class="bi bi-receipt"></i> فاتورة بيع
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'payment' %}active{% endif %}"
+       href="{% url 'core:customer_module' distributor.pk %}?tab=payment">
+      <i class="bi bi-cash-coin"></i> تحصيل
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'return' %}active{% endif %}"
+       href="{% url 'core:customer_module' distributor.pk %}?tab=return">
+      <i class="bi bi-arrow-return-left"></i> مرتجعات
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'accounts' %}active{% endif %}"
+       href="{% url 'core:customer_module' distributor.pk %}?tab=accounts">
+      <i class="bi bi-journal-text"></i> الحسابات
+    </a>
+  </li>
+</ul>
+
+{# ── Tab Content ───────────────────────────────────────────── #}
+{% if active_tab == 'sales' %}
+  {% include "core/customer/_tab_sales.html" %}
+{% elif active_tab == 'payment' %}
+  {% include "core/customer/_tab_payment.html" %}
+{% elif active_tab == 'return' %}
+  {% include "core/customer/_tab_return.html" %}
+{% elif active_tab == 'accounts' %}
+  {% include "core/customer/_tab_accounts.html" %}
+{% endif %}
+{% endblock %}

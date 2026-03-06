@@ -7,8 +7,9 @@ logger = get_logger(__name__)
 
 
 class ShowDetailsPopupController:
-    def __init__(self, root, operation_id, operation_type, db_conn,
-                 on_delete_callback=None):
+    def __init__(
+        self, root, operation_id, operation_type, db_conn, on_delete_callback=None
+    ):
         """
         Args:
             root: Parent widget.
@@ -33,11 +34,11 @@ class ShowDetailsPopupController:
     # Display
     # -----------------------------------------------------------------
     def show_details(self, operation_type):
-        if operation_type == 'فاتورة شراء':
+        if operation_type == "فاتورة شراء":
             self.view.populate_treeview(self.model.get_buy_details())
-        elif operation_type == 'دفعة':
+        elif operation_type == "دفعة":
             self.view.populate_treeview(self.model.get_pay_details())
-        elif operation_type == 'مرتجع':
+        elif operation_type == "مرتجع":
             self.view.populate_treeview(self.model.get_return_details())
 
     # -----------------------------------------------------------------
@@ -54,11 +55,11 @@ class ShowDetailsPopupController:
         if not confirm:
             return
 
-        if self.operation_type == 'فاتورة شراء':
+        if self.operation_type == "فاتورة شراء":
             success, msg = self.model.delete_purchase_bill()
-        elif self.operation_type == 'دفعة':
+        elif self.operation_type == "دفعة":
             success, msg = self.model.delete_payment()
-        elif self.operation_type == 'مرتجع':
+        elif self.operation_type == "مرتجع":
             success, msg = self.model.delete_return()
         else:
             return
@@ -77,33 +78,56 @@ class ShowDetailsPopupController:
     def _on_edit(self):
         """Fetches full transaction data, closes this popup, opens edit controller."""
         try:
-            if self.operation_type == 'فاتورة شراء':
+            if self.operation_type == "فاتورة شراء":
                 data = self.model.get_full_purchase_bill()
                 if not data:
-                    messagebox.showerror("خطأ", "لم يتم العثور على بيانات الفاتورة.", parent=self.view)
+                    messagebox.showerror(
+                        "خطأ", "لم يتم العثور على بيانات الفاتورة.", parent=self.view
+                    )
                     return
                 self.view.destroy()
-                from controller.Factory.edit_purchase_controller import EditPurchaseController
-                EditPurchaseController(self.root, data, self.model, self.db_conn, self.on_delete_callback)
+                from controller.Factory.edit_purchase_controller import (
+                    EditPurchaseController,
+                )
 
-            elif self.operation_type == 'دفعة':
+                EditPurchaseController(
+                    self.root, data, self.model, self.db_conn, self.on_delete_callback
+                )
+
+            elif self.operation_type == "دفعة":
                 data = self.model.get_full_payment()
                 if not data:
-                    messagebox.showerror("خطأ", "لم يتم العثور على بيانات الدفعة.", parent=self.view)
+                    messagebox.showerror(
+                        "خطأ", "لم يتم العثور على بيانات الدفعة.", parent=self.view
+                    )
                     return
                 self.view.destroy()
-                from controller.Factory.edit_payment_controller import EditPaymentController
-                EditPaymentController(self.root, data, self.model, self.on_delete_callback)
+                from controller.Factory.edit_payment_controller import (
+                    EditPaymentController,
+                )
 
-            elif self.operation_type == 'مرتجع':
+                EditPaymentController(
+                    self.root, data, self.model, self.on_delete_callback
+                )
+
+            elif self.operation_type == "مرتجع":
                 data = self.model.get_full_return()
                 if not data:
-                    messagebox.showerror("خطأ", "لم يتم العثور على بيانات المرتجع.", parent=self.view)
+                    messagebox.showerror(
+                        "خطأ", "لم يتم العثور على بيانات المرتجع.", parent=self.view
+                    )
                     return
                 self.view.destroy()
-                from controller.Factory.edit_return_controller import EditReturnController
-                EditReturnController(self.root, data, self.model, self.db_conn, self.on_delete_callback)
+                from controller.Factory.edit_return_controller import (
+                    EditReturnController,
+                )
+
+                EditReturnController(
+                    self.root, data, self.model, self.db_conn, self.on_delete_callback
+                )
 
         except Exception as e:
             logger.error(f"Error opening edit dialog: {e}")
-            messagebox.showerror("خطأ", f"حدث خطأ أثناء فتح نافذة التعديل:\n{e}", parent=self.view)
+            messagebox.showerror(
+                "خطأ", f"حدث خطأ أثناء فتح نافذة التعديل:\n{e}", parent=self.view
+            )

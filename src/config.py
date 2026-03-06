@@ -2,15 +2,14 @@
 Application configuration settings.
 Separates sensitive/configurable values from source code.
 """
+
 import os
 import json
 
 CONFIG_FILE = "Z_Files/app_config.json"
 
 # Default settings
-_DEFAULTS = {
-    "password": "2002"
-}
+_DEFAULTS = {"password": "2002"}
 
 
 def _load_config():

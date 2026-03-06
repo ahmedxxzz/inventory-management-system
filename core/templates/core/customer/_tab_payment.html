@@ -1,0 +1,62 @@
+{# Customer payment tab partial — included by module.html #}
+
+<div class="card" style="max-width:600px">
+  <div class="card-header"><i class="bi bi-cash-coin"></i> تسجيل دفعة تحصيل</div>
+  <div class="card-body">
+    <form method="post" action="{% url 'core:customer_save_payment' distributor.pk %}">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label">المكتب / العميل</label>
+        <select name="customer_id" class="form-select" required id="payCustSelect"
+                onchange="payLoadBalance(this.value)">
+          <option value="">اختر عميل</option>
+          {% for c in customers %}
+          <option value="{{ c.pk }}">{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">الرصيد الحالي</label>
+        <input type="text" class="form-control" id="payBalanceDisplay" readonly value="0.00">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">المبلغ المحصل <span class="info-tip" data-bs-toggle="tooltip" title="المبلغ المحصل من العميل لتسجيله في الخزنة"><i class="bi bi-exclamation-circle-fill"></i></span></label>
+        <input type="number" step="0.01" name="amount" class="form-control" required placeholder="أدخل المبلغ">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">الخزنة</label>
+        <select name="wallet_id" class="form-select" required>
+          <option value="">اختر خزنة</option>
+          {% for w in wallets %}
+          <option value="{{ w.pk }}">{{ w.name }} ({{ w.balance }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">التاريخ</label>
+        <input type="date" name="date" class="form-control" id="payDate">
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-accent">
+          <i class="bi bi-save"></i> حفظ الدفعة
+        </button>
+        <button type="reset" class="btn btn-outline-light">مسح الحقول</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+document.getElementById('payDate').valueAsDate = new Date();
+const payDistId = {{ distributor.pk }};
+
+function payLoadBalance(custId) {
+  if (!custId) { document.getElementById('payBalanceDisplay').value = '0.00'; return; }
+  fetch(`/api/customer/${custId}/distributor/${payDistId}/balance/`)
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById('payBalanceDisplay').value = data.current_balance || '0.00';
+    })
+    .catch(() => { document.getElementById('payBalanceDisplay').value = '0.00'; });
+}
+</script>

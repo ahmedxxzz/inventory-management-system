@@ -1,0 +1,135 @@
+{# Factory return tab partial — included by module.html #}
+<style>.bill-total { font-size: 1.3rem; color: var(--accent); font-weight: 700; }</style>
+
+<form method="post" action="{% url 'core:factory_save_return' %}" id="returnForm">
+  {% csrf_token %}
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-arrow-return-left"></i> بيانات المرتجع</div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label">المصنع</label>
+            <select name="factory_id" class="form-select" required>
+              <option value="">اختر مصنع</option>
+              {% for f in factories %}
+              <option value="{{ f.pk }}">{{ f.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">التاريخ</label>
+            <input type="date" name="date" class="form-control" id="retDate">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">سبب الإرجاع (اختياري) <span class="info-tip" data-bs-toggle="tooltip" title="سبب إرجاع البضاعة للمصنع (اختياري)"><i class="bi bi-exclamation-circle-fill"></i></span></label>
+            <input type="text" name="reason" class="form-control" placeholder="مثل: عيب تصنيع، خطأ في الطلب...">
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><i class="bi bi-plus-circle"></i> إضافة صنف</div>
+        <div class="card-body">
+          <div class="mb-2">
+            <label class="form-label">اسم المنتج <span class="info-tip" data-bs-toggle="tooltip" title="اسم المنتج المراد إرجاعه للمصنع"><i class="bi bi-exclamation-circle-fill"></i></span></label>
+            <input type="text" class="form-control" id="retItemProduct" placeholder="اسم الصنف المرتجع">
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col">
+              <label class="form-label">الكمية <span class="info-tip" data-bs-toggle="tooltip" title="عدد القطع المرتجعة من هذا الصنف"><i class="bi bi-exclamation-circle-fill"></i></span></label>
+              <input type="number" class="form-control" id="retItemQty" min="1" value="1" placeholder="عدد القطع">
+            </div>
+            <div class="col">
+              <label class="form-label">السعر <span class="info-tip" data-bs-toggle="tooltip" title="سعر القطعة الواحدة وقت الإرجاع"><i class="bi bi-exclamation-circle-fill"></i></span></label>
+              <input type="number" step="0.01" class="form-control" id="retItemPrice" placeholder="سعر الوحدة">
+            </div>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-add" onclick="addRetItem()"><i class="bi bi-plus-lg"></i> إضافة</button>
+            <button type="button" class="btn btn-delete" onclick="removeRetSelected()"><i class="bi bi-trash"></i> حذف المحدد</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card">
+        <div class="card-header"><i class="bi bi-table"></i> أصناف المرتجع</div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th style="width:36px"><input type="checkbox" id="retSelectAll"></th>
+                  <th>#</th>
+                  <th>الصنف</th>
+                  <th>الكمية</th>
+                  <th>سعر القطعة</th>
+                  <th>الإجمالي</th>
+                </tr>
+              </thead>
+              <tbody id="retItemsBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card-footer d-flex justify-content-between align-items-center">
+          <span class="bill-total">الإجمالي: <span id="retTotalDisplay">0.00</span></span>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-add btn-lg"><i class="bi bi-check-lg"></i> حفظ المرتجع</button>
+            <button type="button" class="btn btn-delete" onclick="clearRetItems()"><i class="bi bi-x-lg"></i> إلغاء</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <input type="hidden" name="items" id="retItemsJson" value="[]">
+</form>
+
+<script>
+const retItems = [];
+document.getElementById('retDate').valueAsDate = new Date();
+
+function addRetItem() {
+  const factorySel = document.querySelector('#returnForm select[name="factory_id"]');
+  if (!factorySel.value) { alert('يرجى اختيار المصنع أولاً'); return; }
+  const name = document.getElementById('retItemProduct').value.trim();
+  const qty = parseInt(document.getElementById('retItemQty').value) || 0;
+  const price = parseFloat(document.getElementById('retItemPrice').value) || 0;
+  if (!name || qty <= 0 || price <= 0) { alert('يرجى ملء بيانات الصنف'); return; }
+  retItems.push({ product_name: name, quantity: qty, price: price });
+  renderRetTable();
+  factorySel.disabled = true;
+  document.getElementById('retItemProduct').value = '';
+  document.getElementById('retItemQty').value = '1';
+  document.getElementById('retItemPrice').value = '';
+}
+function removeRetSelected() {
+  const checks = document.querySelectorAll('#retItemsBody .ret-row-check:checked');
+  Array.from(checks).map(c => parseInt(c.dataset.idx)).sort((a,b) => b-a).forEach(i => retItems.splice(i,1));
+  renderRetTable();
+  if (retItems.length === 0) { document.querySelector('#returnForm select[name="factory_id"]').disabled = false; }
+}
+function renderRetTable() {
+  const tbody = document.getElementById('retItemsBody');
+  tbody.innerHTML = '';
+  let total = 0;
+  retItems.forEach((item, idx) => {
+    const lt = item.quantity * item.price;
+    total += lt;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><input type="checkbox" class="ret-row-check" data-idx="${idx}"></td>
+      <td>${idx+1}</td><td>${item.product_name}</td><td>${item.quantity}</td>
+      <td>${item.price.toFixed(2)}</td><td>${lt.toFixed(2)}</td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('retTotalDisplay').textContent = total.toFixed(2);
+  document.getElementById('retItemsJson').value = JSON.stringify(retItems);
+}
+document.getElementById('retSelectAll').addEventListener('change', function() {
+  document.querySelectorAll('#retItemsBody .ret-row-check').forEach(c => c.checked = this.checked);
+});
+function clearRetItems() { if (confirm('إلغاء؟')) { retItems.length = 0; renderRetTable(); document.querySelector('#returnForm select[name="factory_id"]').disabled = false; } }
+document.getElementById('returnForm').addEventListener('submit', function() {
+  document.querySelector('#returnForm select[name="factory_id"]').disabled = false;
+});
+</script>

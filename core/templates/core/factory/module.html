@@ -1,0 +1,45 @@
+{% extends "core/base.html" %}
+{% block title %}المصانع — نظام إدارة المخزون{% endblock %}
+
+{% block content %}
+<h4 class="mb-4"><i class="bi bi-building-fill text-warning"></i> المصانع</h4>
+
+{# ── Tab Navigation ────────────────────────────────────────── #}
+<ul class="nav nav-pills mb-4 gap-2">
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'purchase' %}active{% endif %}"
+       href="{% url 'core:factory_module' %}?tab=purchase">
+      <i class="bi bi-cart-plus"></i> فاتورة شراء
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'payment' %}active{% endif %}"
+       href="{% url 'core:factory_module' %}?tab=payment">
+      <i class="bi bi-cash-coin"></i> دفعة
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'return' %}active{% endif %}"
+       href="{% url 'core:factory_module' %}?tab=return">
+      <i class="bi bi-arrow-return-left"></i> مرتجعات
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'accounts' %}active{% endif %}"
+       href="{% url 'core:factory_module' %}?tab=accounts">
+      <i class="bi bi-journal-text"></i> الحسابات
+    </a>
+  </li>
+</ul>
+
+{# ── Tab Content ───────────────────────────────────────────── #}
+{% if active_tab == 'purchase' %}
+  {% include "core/factory/_tab_purchase.html" %}
+{% elif active_tab == 'payment' %}
+  {% include "core/factory/_tab_payment.html" %}
+{% elif active_tab == 'return' %}
+  {% include "core/factory/_tab_return.html" %}
+{% elif active_tab == 'accounts' %}
+  {% include "core/factory/_tab_accounts.html" %}
+{% endif %}
+{% endblock %}

@@ -35,15 +35,17 @@ class EditPaymentController:
         new_date = self.view.get_date()
 
         # Check if anything actually changed
-        if (new_amount == self.pay_data['amount_paid']
-                and new_date == self.pay_data['date']):
+        if (
+            new_amount == self.pay_data["amount_paid"]
+            and new_date == self.pay_data["date"]
+        ):
             self.view.show_info("تنبيه", "لم يتم إجراء أي تغيير.")
             self.view.destroy()
             return
 
         if not self.view.ask_yes_no(
             "تأكيد التعديل",
-            "هل أنت متأكد من حفظ التعديلات؟\nسيتم إعادة حساب جميع الأرصدة المتأثرة."
+            "هل أنت متأكد من حفظ التعديلات؟\nسيتم إعادة حساب جميع الأرصدة المتأثرة.",
         ):
             return
 

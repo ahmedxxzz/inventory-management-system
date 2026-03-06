@@ -1,0 +1,92 @@
+{# Inventory dashboard tab partial — included by module.html #}
+
+{# ── Filters ───────────────────────────────────────────────── #}
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="get" action="{% url 'core:inventory_module' %}" class="row g-3 align-items-end">
+      <input type="hidden" name="tab" value="dashboard">
+      <div class="col-auto">
+        <label class="form-label">الفترة الزمنية</label>
+        <select name="period" class="form-select">
+          {% for p in period_choices %}
+          <option value="{{ p }}" {% if current_period == p %}selected{% endif %}>{{ p }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <label class="form-label">الموزع</label>
+        <select name="distributor" class="form-select">
+          <option value="الجميع" {% if current_distributor == 'الجميع' %}selected{% endif %}>الجميع</option>
+          {% for d in distributors %}
+          <option value="{{ d.name }}" {% if current_distributor == d.name %}selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-outline-warning">
+          <i class="bi bi-arrow-clockwise"></i> تحديث
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="row g-4">
+  {# ── Top Products ────────────────────────────────────────── #}
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-bar-chart-fill"></i> الأكثر مبيعاً ({{ current_period }})</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-dark table-striped mb-0">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>كود القطعة</th>
+                <th>الكمية المباعة</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for name, qty in top_products %}
+              <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ name }}</td>
+                <td>{{ qty }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="3" class="text-center text-muted">لا يوجد بيانات</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ── Profit Summary ─────────────────────────────────────── #}
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-currency-dollar"></i> ملخص الأرباح ({{ current_period }})</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-dark table-striped mb-0">
+            <thead>
+              <tr>
+                <th>نوع العملية</th>
+                <th>المبلغ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for label, amount in profit_summary %}
+              <tr {% if forloop.last %}class="table-active fw-bold"{% endif %}>
+                <td>{{ label }}</td>
+                <td>{{ amount }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

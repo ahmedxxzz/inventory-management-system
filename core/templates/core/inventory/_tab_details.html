@@ -1,0 +1,44 @@
+{# Inventory details tab partial — included by module.html #}
+
+{# ── Search ────────────────────────────────────────────────── #}
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="get" action="{% url 'core:inventory_module' %}">
+      <input type="hidden" name="tab" value="{{ active_tab }}">
+      <div class="input-group" style="max-width: 400px;">
+        <input type="text" name="q" class="form-control" placeholder="بحث بالاسم..." value="{{ q }}">
+        <button class="btn btn-outline-warning" type="submit">
+          <i class="bi bi-search"></i> بحث
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# ── Products Table ────────────────────────────────────────── #}
+<div class="table-responsive">
+  <table class="table table-dark table-striped table-hover">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>كود القطعة</th>
+        <th>الكمية</th>
+        <th>سعر البيع</th>
+        <th>الموزع</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in products %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td>{{ p.name }}</td>
+        <td>{{ p.available_quantity }}</td>
+        <td>{{ p.selling_price }}</td>
+        <td>{{ p.distributor.name }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="text-center text-muted">لا يوجد منتجات</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

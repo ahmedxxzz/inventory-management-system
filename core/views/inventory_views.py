@@ -8,11 +8,14 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from core.models import (
     Cost,
+    CustomerDistributorAccount,
     CustomerSalesBill,
     CustomerSalesBillItem,
     Distributor,
+    Factory,
     FactoryPurchaseBill,
     Product,
+    Wallet,
 )
 
 
@@ -50,8 +53,37 @@ def inventory_module(request):
     if tab == "dashboard":
         period = request.GET.get("period", "شهريا")
         dist_name = request.GET.get("distributor", "الجميع")
+
+        # Financial data
+        profit_data = _get_profit(period, dist_name)
+        ctx["profit_summary"] = profit_data["summary"]
+        ctx["purchase_cost"] = profit_data["purchase_cost"]
+        ctx["sales_revenue"] = profit_data["sales_revenue"]
+        ctx["additional_costs"] = profit_data["additional_costs"]
+        ctx["net_profit"] = profit_data["net_profit"]
+
+        # Top products
         ctx["top_products"] = _get_product_sales_by_period(period, dist_name)
-        ctx["profit_summary"] = _get_profit(period, dist_name)
+
+        # Low stock products
+        ctx["low_stock_products"] = _get_low_stock_products()
+
+        # Distributor-wise sales
+        ctx["distributor_sales"] = _get_distributor_sales(period)
+
+        # Quick stats
+        ctx["total_factories"] = Factory.objects.count()
+        ctx["total_customers"] = CustomerDistributorAccount.objects.count()
+        ctx["total_wallets_balance"] = float(
+            Wallet.objects.aggregate(total=Sum("current_balance"))["total"] or 0
+        )
+        ctx["total_receivables"] = float(
+            CustomerDistributorAccount.objects.aggregate(total=Sum("current_balance"))["total"] or 0
+        )
+        ctx["total_payables"] = float(
+            Factory.objects.aggregate(total=Sum("current_balance"))["total"] or 0
+        )
+
         ctx["current_period"] = period
         ctx["current_distributor"] = dist_name
         ctx["period_choices"] = ["اسبوعيا", "شهريا", "سنويا"]
@@ -165,9 +197,41 @@ def _get_profit(period, distributor_name):
 
     total_balance = sales_revenue - (purchase_cost + additional_costs)
 
-    return [
-        ("الشراء", round(float(purchase_cost), 2)),
-        ("البيع", round(float(sales_revenue), 2)),
-        ("التكاليف الاضافية", round(float(additional_costs), 2)),
-        ("المجموع", round(float(total_balance), 2)),
-    ]
+    return {
+        "purchase_cost": round(float(purchase_cost), 2),
+        "sales_revenue": round(float(sales_revenue), 2),
+        "additional_costs": round(float(additional_costs), 2),
+        "net_profit": round(float(total_balance), 2),
+        "summary": [
+            ("الشراء", round(float(purchase_cost), 2)),
+            ("البيع", round(float(sales_revenue), 2)),
+            ("التكاليف الاضافية", round(float(additional_costs), 2)),
+            ("المجموع", round(float(total_balance), 2)),
+        ],
+    }
+
+
+def _get_low_stock_products():
+    """Products with available_quantity < low_stock_threshold."""
+    from django.db.models import F
+
+    return list(
+        Product.objects.filter(available_quantity__lt=F("low_stock_threshold"))
+        .select_related("distributor")
+        .values_list("name", "available_quantity", "low_stock_threshold")
+        .order_by("available_quantity")[:15]
+    )
+
+
+def _get_distributor_sales(period):
+    """Sales breakdown by distributor for the given period."""
+    start_date = _get_start_date(period)
+    today = datetime.date.today()
+
+    results = (
+        CustomerSalesBill.objects.filter(date__gte=start_date, date__lte=today)
+        .values("distributor__name")
+        .annotate(total=Sum("total_amount"))
+        .order_by("-total")
+    )
+    return [(r["distributor__name"], round(float(r["total"]), 2)) for r in results]

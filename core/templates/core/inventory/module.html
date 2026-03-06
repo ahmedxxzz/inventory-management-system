@@ -1,4 +1,5 @@
 {% extends "core/base.html" %}
+{% load static %}
 {% block title %}المخزن — نظام إدارة المخزون{% endblock %}
 
 {% block content %}
@@ -33,5 +34,12 @@
   {% include "core/inventory/_tab_dashboard.html" %}
 {% else %}
   {% include "core/inventory/_tab_details.html" %}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if active_tab == 'dashboard' %}
+<script src="{% static 'core/js/chart.umd.min.js' %}"></script>
+{% include "core/inventory/_dashboard_charts.html" %}
 {% endif %}
 {% endblock %}

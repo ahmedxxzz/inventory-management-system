@@ -1,0 +1,203 @@
+{# Chart.js initialization for dashboard — included after chart.umd.min.js loads #}
+<script>
+(function() {
+  /* ── Chart.js Global Defaults (dark theme) ────────────────── */
+  Chart.defaults.color = '#94a3b8';
+  Chart.defaults.borderColor = '#334155';
+  Chart.defaults.font.family = "'Cairo', sans-serif";
+
+  const COLORS = {
+    amber:  '#f59e0b',
+    green:  '#22c55e',
+    blue:   '#3b82f6',
+    red:    '#ef4444',
+    purple: '#a855f7',
+    cyan:   '#06b6d4',
+    pink:   '#ec4899',
+    orange: '#f97316',
+    teal:   '#14b8a6',
+    indigo: '#6366f1',
+  };
+  const PALETTE = Object.values(COLORS);
+
+  /* ── 1. Top Products — Horizontal Bar ─────────────────────── */
+  {% if top_products %}
+  (function() {
+    var labels = [{% for name, qty in top_products %}"{{ name|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+    var data   = [{% for name, qty in top_products %}{{ qty }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    var colors = labels.map(function(_, i){ return PALETTE[i % PALETTE.length]; });
+
+    new Chart(document.getElementById('topProductsChart'), {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'الكمية المباعة',
+          data: data,
+          backgroundColor: colors.map(function(c){ return c + '99'; }),
+          borderColor: colors,
+          borderWidth: 1,
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { rtl: true, textDirection: 'rtl' }
+        },
+        scales: {
+          x: {
+            grid: { color: '#334155' },
+            ticks: { color: '#94a3b8' }
+          },
+          y: {
+            grid: { display: false },
+            ticks: { color: '#f1f5f9', font: { weight: '600' } }
+          }
+        }
+      }
+    });
+  })();
+  {% endif %}
+
+  /* ── 2. Financial Breakdown — Doughnut ─────────────────────── */
+  {% if purchase_cost or sales_revenue or additional_costs %}
+  (function() {
+    new Chart(document.getElementById('financialChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['المشتريات', 'المبيعات', 'التكاليف الإضافية'],
+        datasets: [{
+          data: [{{ purchase_cost }}, {{ sales_revenue }}, {{ additional_costs }}],
+          backgroundColor: [COLORS.blue + 'cc', COLORS.green + 'cc', COLORS.red + 'cc'],
+          borderColor: [COLORS.blue, COLORS.green, COLORS.red],
+          borderWidth: 2,
+          hoverOffset: 8,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '60%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            rtl: true,
+            labels: {
+              padding: 16,
+              usePointStyle: true,
+              pointStyleWidth: 12,
+              font: { size: 13, weight: '600' }
+            }
+          },
+          tooltip: { rtl: true, textDirection: 'rtl' }
+        }
+      }
+    });
+  })();
+  {% endif %}
+
+  /* ── 3. Distributor Sales — Bar ────────────────────────────── */
+  {% if distributor_sales %}
+  (function() {
+    var labels = [{% for name, total in distributor_sales %}"{{ name|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+    var data   = [{% for name, total in distributor_sales %}{{ total }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    var colors = labels.map(function(_, i){ return PALETTE[i % PALETTE.length]; });
+
+    new Chart(document.getElementById('distributorSalesChart'), {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'إجمالي المبيعات',
+          data: data,
+          backgroundColor: colors.map(function(c){ return c + '99'; }),
+          borderColor: colors,
+          borderWidth: 1,
+          borderRadius: 6,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { rtl: true, textDirection: 'rtl' }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: '#f1f5f9', font: { weight: '600' } }
+          },
+          y: {
+            grid: { color: '#334155' },
+            ticks: { color: '#94a3b8' }
+          }
+        }
+      }
+    });
+  })();
+  {% endif %}
+
+  /* ── 4. Low Stock — Horizontal Bar ─────────────────────────── */
+  {% if low_stock_products %}
+  (function() {
+    var labels     = [{% for name, qty, threshold in low_stock_products %}"{{ name|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+    var quantities = [{% for name, qty, threshold in low_stock_products %}{{ qty }}{% if not forloop.last %},{% endif %}{% endfor %}];
+    var thresholds = [{% for name, qty, threshold in low_stock_products %}{{ threshold }}{% if not forloop.last %},{% endif %}{% endfor %}];
+
+    new Chart(document.getElementById('lowStockChart'), {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'الكمية المتاحة',
+            data: quantities,
+            backgroundColor: COLORS.red + '99',
+            borderColor: COLORS.red,
+            borderWidth: 1,
+            borderRadius: 4,
+          },
+          {
+            label: 'حد التنبيه',
+            data: thresholds,
+            backgroundColor: COLORS.amber + '44',
+            borderColor: COLORS.amber,
+            borderWidth: 1,
+            borderRadius: 4,
+          }
+        ]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'top',
+            rtl: true,
+            labels: { usePointStyle: true, pointStyleWidth: 10, font: { size: 12 } }
+          },
+          tooltip: { rtl: true, textDirection: 'rtl' }
+        },
+        scales: {
+          x: {
+            grid: { color: '#334155' },
+            ticks: { color: '#94a3b8' }
+          },
+          y: {
+            grid: { display: false },
+            ticks: { color: '#f1f5f9', font: { size: 11 } }
+          }
+        }
+      }
+    });
+  })();
+  {% endif %}
+
+})();
+</script>
